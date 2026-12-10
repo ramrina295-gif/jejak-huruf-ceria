@@ -1,0 +1,1026 @@
+/* =========================================================================
+ * Jejak Huruf Ceria — Beranda & kegiatan tambahan
+ *   • Benda    : tebak gambar benda (kosakata Bahasa Indonesia)
+ *   • English  : kartu kata + kuis "Find the …"
+ *   • Pola     : lanjutkan pola (AB, AAB, ABB, ABC)
+ *   • Coding   : susun panah agar kelinci sampai ke wortel
+ * Semua tombol jawaban anak = SEKALI SENTUH.
+ * Tombol Beranda / Suara / Orang Tua = TEKAN & TAHAN (safe-nav.js).
+ * ========================================================================= */
+(function () {
+  'use strict';
+
+  const AUDIO = window.JHC_AUDIO;
+  const NAV = window.JHC_SAFE_NAV;
+  const GAME = window.JHC_GAME;
+  const CFG = window.JHC_CONFIG || {};
+  const $ = (id) => document.getElementById(id);
+
+  /* ---------- Penyimpanan aman ---------- */
+  const store = {
+    get(k, d) {
+      try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; }
+    },
+    set(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* penyimpanan penuh/diblokir */ }
+    }
+  };
+  const actStars = store.get('jhc-act-stars', {});
+
+  /* ---------- Utilitas ---------- */
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  /* Timer yang otomatis dibersihkan saat keluar dari kegiatan */
+  let timers = [];
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+
+  /* ---------- Kosakata (Benda & English) ---------- */
+  const VOCAB = [
+    { e: '🍎', id: 'apel', en: 'apple', cat: 'buah' },
+    { e: '🍌', id: 'pisang', en: 'banana', cat: 'buah' },
+    { e: '🍊', id: 'jeruk', en: 'orange', cat: 'buah' },
+    { e: '🍇', id: 'anggur', en: 'grapes', cat: 'buah' },
+    { e: '🍉', id: 'semangka', en: 'watermelon', cat: 'buah' },
+    { e: '🍓', id: 'stroberi', en: 'strawberry', cat: 'buah' },
+    { e: '🐱', id: 'kucing', en: 'cat', cat: 'hewan' },
+    { e: '🐶', id: 'anjing', en: 'dog', cat: 'hewan' },
+    { e: '🐟', id: 'ikan', en: 'fish', cat: 'hewan' },
+    { e: '🐦', id: 'burung', en: 'bird', cat: 'hewan' },
+    { e: '🐄', id: 'sapi', en: 'cow', cat: 'hewan' },
+    { e: '🐔', id: 'ayam', en: 'chicken', cat: 'hewan' },
+    { e: '🐘', id: 'gajah', en: 'elephant', cat: 'hewan' },
+    { e: '🐰', id: 'kelinci', en: 'rabbit', cat: 'hewan' },
+    { e: '🚗', id: 'mobil', en: 'car', cat: 'kendaraan' },
+    { e: '🚌', id: 'bus', en: 'bus', cat: 'kendaraan' },
+    { e: '🚆', id: 'kereta', en: 'train', cat: 'kendaraan' },
+    { e: '✈️', id: 'pesawat', en: 'airplane', cat: 'kendaraan' },
+    { e: '🚲', id: 'sepeda', en: 'bicycle', cat: 'kendaraan' },
+    { e: '🚢', id: 'kapal', en: 'ship', cat: 'kendaraan' },
+    { e: '⚽', id: 'bola', en: 'ball', cat: 'rumah' },
+    { e: '📕', id: 'buku', en: 'book', cat: 'rumah' },
+    { e: '👟', id: 'sepatu', en: 'shoe', cat: 'rumah' },
+    { e: '⏰', id: 'jam', en: 'clock', cat: 'rumah' },
+    { e: '☂️', id: 'payung', en: 'umbrella', cat: 'rumah' },
+    { e: '🪑', id: 'kursi', en: 'chair', cat: 'rumah' },
+    { e: '🛏️', id: 'tempat tidur', en: 'bed', cat: 'rumah' },
+    { e: '🥛', id: 'susu', en: 'milk', cat: 'rumah' }
+  ];
+  const CATS = [
+    { key: 'semua', label: 'Semua', e: '🌈' },
+    { key: 'buah', label: 'Buah', e: '🍎' },
+    { key: 'hewan', label: 'Hewan', e: '🐱' },
+    { key: 'kendaraan', label: 'Kendaraan', e: '🚗' },
+    { key: 'rumah', label: 'Di Rumah', e: '⚽' }
+  ];
+  const byCat = (cat) => (cat === 'semua' ? VOCAB : VOCAB.filter((v) => v.cat === cat));
+
+  /* =====================================================================
+   * Layar & bintang
+   * ===================================================================== */
+  let current = null; // { key, stop() }
+
+  function showScreen(name) {
+    document.body.dataset.screen = name;
+    window.scrollTo(0, 0);
+  }
+
+  function addStar(act) {
+    actStars[act] = (actStars[act] || 0) + 1;
+    store.set('jhc-act-stars', actStars);
+    $('actStars').textContent = `⭐ ${actStars[act]}`;
+  }
+
+  function celebrate(big = false) {
+    const box = $('actCelebrate');
+    box.innerHTML = '';
+    const items = ['⭐', '🌟', '🎉', '✨', '🎈'];
+    const n = big ? 30 : 12;
+    for (let i = 0; i < n; i++) {
+      const c = el('span', 'confetti', items[i % items.length]);
+      c.style.left = Math.random() * 100 + '%';
+      c.style.animationDelay = Math.random() * 0.4 + 's';
+      c.style.fontSize = 18 + Math.random() * 22 + 'px';
+      box.appendChild(c);
+    }
+    if (big) box.appendChild(el('div', 'badge', 'Hebat! ⭐'));
+    later(() => { box.innerHTML = ''; }, 3200);
+  }
+
+  function setTabs(tabs, activeKey, onPick) {
+    const wrap = $('actTabs');
+    wrap.innerHTML = '';
+    tabs.forEach((t) => {
+      const b = el('button', 'tab' + (t.key === activeKey ? ' active' : ''));
+      b.type = 'button';
+      b.innerHTML = `<span aria-hidden="true">${t.e || ''}</span> `;
+      b.appendChild(document.createTextNode(t.label));
+      NAV.makeTapButton(b, () => {
+        wrap.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
+        $('actCelebrate').innerHTML = '';
+        AUDIO.stopSpeech();
+        onPick(t.key);
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function openActivity(key) {
+    stopActivity();
+    const def = ACTIVITIES[key];
+    showScreen('activity');
+    $('activity').dataset.act = key;
+    $('actTitle').textContent = def.title;
+    $('actTabs').innerHTML = '';
+    $('actBody').innerHTML = '';
+    $('actStars').textContent = `⭐ ${actStars[key] || 0}`;
+    current = { key, stop: def.start($('actBody')) || (() => {}) };
+  }
+
+  function stopActivity() {
+    clearTimers();
+    AUDIO.stopSpeech();
+    if (current) current.stop();
+    current = null;
+    $('actCelebrate').innerHTML = '';
+  }
+
+  /* =====================================================================
+   * Mesin kuis umum (dipakai Benda & English)
+   * ===================================================================== */
+  function runQuiz(body, opts) {
+    // opts: { act, pool(), speakPrompt(t), promptText(t), onWrong(chosen,t), onRight(t), label(item) }
+    body.innerHTML = '';
+    const promptRow = el('div', 'prompt-row');
+    const listenBtn = el('button', 'kid-btn');
+    listenBtn.type = 'button';
+    listenBtn.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
+    const promptText = el('div', 'prompt-text');
+    promptRow.append(listenBtn, promptText);
+    const grid = el('div', 'choice-grid');
+    body.append(promptRow, grid);
+
+    let target = null;
+    let locked = false;
+
+    NAV.makeTapButton(listenBtn, () => target && opts.speakPrompt(target));
+
+    function round() {
+      locked = false;
+      const pool = opts.pool();
+      const choices = shuffle(pool).slice(0, Math.min(3, pool.length));
+      target = pickOne(choices);
+      promptText.innerHTML = '';
+      opts.promptText(target, promptText);
+      grid.innerHTML = '';
+      choices.forEach((item) => {
+        const b = el('button', 'choice');
+        b.type = 'button';
+        b.appendChild(el('span', 'pic', item.e));
+        const lbl = opts.label ? opts.label(item) : '';
+        b.appendChild(el('span', 'lbl', lbl));
+        b.setAttribute('aria-label', lbl || item.id);
+        NAV.makeTapButton(b, () => choose(item, b));
+        grid.appendChild(b);
+      });
+      later(() => opts.speakPrompt(target), 250);
+    }
+
+    function choose(item, btn) {
+      if (locked) return;
+      if (item === target) {
+        locked = true;
+        btn.classList.add('right');
+        grid.querySelectorAll('.choice').forEach((b) => { if (b !== btn) b.classList.add('fade'); });
+        AUDIO.success();
+        addStar(opts.act);
+        celebrate(false);
+        opts.onRight(target);
+        later(round, 2600);
+      } else {
+        btn.classList.remove('wrong');
+        void btn.offsetWidth; // ulang animasi
+        btn.classList.add('wrong');
+        AUDIO.oops();
+        opts.onWrong(item, target);
+      }
+    }
+
+    round();
+    return () => { target = null; };
+  }
+
+  /* =====================================================================
+   * Kegiatan: BENDA
+   * ===================================================================== */
+  function startBenda(body) {
+    let cat = 'semua';
+    setTabs(CATS, cat, (k) => { cat = k; clearTimers(); quizStop = go(); });
+    function go() {
+      return runQuiz(body, {
+        act: 'benda',
+        pool: () => byCat(cat),
+        speakPrompt: (t) => AUDIO.speak(`Mana ${t.id}?`),
+        promptText: (t, box) => { box.textContent = `Mana ${t.id}?`; },
+        label: null,
+        onWrong: (c, t) => AUDIO.speak(`Itu ${c.id}. Ayo cari ${t.id}!`),
+        onRight: (t) => AUDIO.speak(`${AUDIO.randomPraise()} Ini ${t.id}.`)
+      });
+    }
+    let quizStop = go();
+    return () => quizStop();
+  }
+
+  /* =====================================================================
+   * Kegiatan: ENGLISH
+   * ===================================================================== */
+  function startEnglish(body) {
+    let tab = 'learn';
+    let idx = 0;
+    setTabs(
+      [{ key: 'learn', label: 'Belajar', e: '📖' }, { key: 'play', label: 'Main', e: '🎮' }],
+      tab,
+      (k) => { tab = k; clearTimers(); render(); }
+    );
+
+    function sayCard(v) {
+      AUDIO.speakSeq([
+        { text: v.en, lang: 'en' },
+        { text: `${v.id}.`, lang: 'id' },
+        { text: v.en, lang: 'en' }
+      ]);
+    }
+
+    function learn() {
+      body.innerHTML = '';
+      const wrap = el('div', 'flash-wrap');
+      const prev = el('button', 'kid-btn round-nav', '◀');
+      const next = el('button', 'kid-btn round-nav', '▶');
+      prev.setAttribute('aria-label', 'Kartu sebelumnya');
+      next.setAttribute('aria-label', 'Kartu berikutnya');
+      const card = el('button', 'flash-card');
+      card.type = 'button';
+      const counter = el('div', 'flash-count');
+      wrap.append(prev, card, next);
+      body.append(wrap, counter);
+      const hint = el('p', 'hint', 'Sentuh kartunya untuk mendengar 🔈');
+      body.appendChild(hint);
+
+      function show() {
+        const v = VOCAB[idx];
+        card.innerHTML = '';
+        card.append(el('span', 'pic', v.e), el('span', 'en', v.en), el('span', 'idw', v.id));
+        counter.textContent = `${idx + 1} / ${VOCAB.length}`;
+        card.classList.remove('flip');
+        void card.offsetWidth;
+        card.classList.add('flip');
+        later(() => sayCard(v), 200);
+      }
+      NAV.makeTapButton(card, () => sayCard(VOCAB[idx]));
+      NAV.makeTapButton(prev, () => { idx = (idx - 1 + VOCAB.length) % VOCAB.length; show(); });
+      NAV.makeTapButton(next, () => {
+        idx = (idx + 1) % VOCAB.length;
+        if (idx % 5 === 0) addStar('english'); // bintang tiap 5 kartu
+        show();
+      });
+      show();
+      return () => {};
+    }
+
+    function play() {
+      // Kuis memakai kata-kata di sekitar kartu yang sudah dilihat (lebih mudah untuk pemula)
+      const start = Math.max(0, Math.min(idx, VOCAB.length - 6));
+      const pool = VOCAB.slice(start, start + 6);
+      return runQuiz(body, {
+        act: 'english',
+        pool: () => pool,
+        speakPrompt: (t) => AUDIO.speak(`Find the ${t.en}!`, 'en'),
+        promptText: (t, box) => {
+          box.append(el('span', 'en-prompt', `Find the ${t.en}!`));
+          box.append(el('small', 'id-hint', `(Cari ${t.id})`));
+        },
+        label: (item) => item.en,
+        onWrong: (c, t) => AUDIO.speakSeq([
+          { text: `That is the ${c.en}.`, lang: 'en' },
+          { text: `Find the ${t.en}!`, lang: 'en' }
+        ]),
+        onRight: (t) => AUDIO.speakSeq([
+          { text: `Yes! ${t.en}!`, lang: 'en' },
+          { text: `${t.id}. ${AUDIO.randomPraise()}`, lang: 'id' }
+        ])
+      });
+    }
+
+    let stop = () => {};
+    function render() {
+      stop();
+      stop = tab === 'learn' ? learn() : play();
+    }
+    render();
+    return () => stop();
+  }
+
+  /* =====================================================================
+   * Kegiatan: POLA
+   * ===================================================================== */
+  const POLA_SETS = [
+    { items: ['🔴', '🔵', '🟡', '🟢'], names: ['merah', 'biru', 'kuning', 'hijau'] },
+    { items: ['🍎', '🍌', '🍇', '🍊'], names: ['apel', 'pisang', 'anggur', 'jeruk'] },
+    { items: ['🐱', '🐶', '🐰', '🐻'], names: ['kucing', 'anjing', 'kelinci', 'beruang'] },
+    { items: ['⭐', '🌙', '☀️', '☁️'], names: ['bintang', 'bulan', 'matahari', 'awan'] },
+    { items: ['🟥', '🔺', '🟦', '🔷'], names: ['kotak merah', 'segitiga', 'kotak biru', 'belah ketupat'] }
+  ];
+
+  function startPola(body) {
+    let streak = 0;
+    let locked = false;
+
+    function makePattern() {
+      const level = streak >= 6 ? 3 : streak >= 3 ? 2 : 1;
+      const types = level === 1 ? ['AB'] : level === 2 ? ['AB', 'AAB', 'ABB'] : ['AAB', 'ABB', 'ABC', 'ABC'];
+      const type = pickOne(types);
+      const set = pickOne(POLA_SETS);
+      const order = shuffle([0, 1, 2, 3]);
+      const letters = Array.from(new Set(type.split('')));
+      const map = {};
+      letters.forEach((L, i) => { map[L] = order[i]; });
+      const unit = type.split('').map((L) => map[L]);
+      const extra = Math.floor(Math.random() * unit.length);
+      const len = unit.length * 2 + extra;
+      const seq = Array.from({ length: len }, (_, i) => unit[i % unit.length]);
+      const answer = unit[len % unit.length];
+      const opts = new Set([answer]);
+      shuffle(order).forEach((o) => { if (opts.size < 3) opts.add(o); });
+      return { set, seq, answer, options: shuffle(Array.from(opts)) };
+    }
+
+    function round() {
+      locked = false;
+      const p = makePattern();
+      body.innerHTML = '';
+      const promptRow = el('div', 'prompt-row');
+      const listen = el('button', 'kid-btn');
+      listen.type = 'button';
+      listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
+      promptRow.append(listen, el('div', 'prompt-text', 'Apa selanjutnya?'));
+      const say = () => AUDIO.speak(p.seq.map((i) => p.set.names[i]).join(', ') + '. Apa selanjutnya?');
+      NAV.makeTapButton(listen, say);
+
+      const row = el('div', 'pola-row');
+      p.seq.forEach((i, n) => {
+        const c = el('span', 'pola-cell', p.set.items[i]);
+        c.style.animationDelay = n * 0.08 + 's';
+        row.appendChild(c);
+      });
+      const slot = el('span', 'pola-cell slot', '?');
+      row.appendChild(slot);
+
+      const grid = el('div', 'choice-grid');
+      p.options.forEach((o) => {
+        const b = el('button', 'choice');
+        b.type = 'button';
+        b.appendChild(el('span', 'pic', p.set.items[o]));
+        b.setAttribute('aria-label', p.set.names[o]);
+        NAV.makeTapButton(b, () => {
+          if (locked) return;
+          if (o === p.answer) {
+            locked = true;
+            streak++;
+            slot.textContent = p.set.items[o];
+            slot.classList.add('filled');
+            b.classList.add('right');
+            AUDIO.success();
+            addStar('pola');
+            celebrate(streak % 5 === 0);
+            AUDIO.speak(`${AUDIO.randomPraise()} Selanjutnya ${p.set.names[o]}.`);
+            later(round, 2800);
+          } else {
+            streak = Math.max(0, streak - 1);
+            b.classList.remove('wrong');
+            void b.offsetWidth;
+            b.classList.add('wrong');
+            AUDIO.oops();
+            AUDIO.speak('Hmm, belum tepat. Lihat lagi polanya, ya.');
+          }
+        });
+        grid.appendChild(b);
+      });
+      body.append(promptRow, row, grid);
+      later(say, 300);
+    }
+    round();
+    return () => {};
+  }
+
+  /* =====================================================================
+   * Kegiatan: CODING (kelinci mencari wortel)
+   * S = mulai, G = wortel, # = batu, . = rumput
+   * ===================================================================== */
+  const LEVELS = [
+    ['S.G'],
+    ['S..', '..G'],
+    ['S#.', '..G'],
+    ['...G', '.##.', 'S...'],
+    ['S..', '##.', 'G..'],
+    ['S.#.', '#...', '..#G'],
+    ['G..#', '##.#', 'S...'],
+    ['S...', '###.', 'G...'],
+    ['S.#G', '..#.', '#...'],
+    ['....', '.##.', 'S#G.']
+  ];
+  const DIRS = {
+    up: { dx: 0, dy: -1, ico: '⬆️', say: 'atas' },
+    down: { dx: 0, dy: 1, ico: '⬇️', say: 'bawah' },
+    left: { dx: -1, dy: 0, ico: '⬅️', say: 'kiri' },
+    right: { dx: 1, dy: 0, ico: '➡️', say: 'kanan' }
+  };
+  const MAX_CMDS = 12;
+
+  function parseLevel(rows) {
+    const lv = { rows: rows.length, cols: rows[0].length, rocks: new Set(), start: null, goal: null };
+    rows.forEach((r, y) => r.split('').forEach((ch, x) => {
+      if (ch === 'S') lv.start = { x, y };
+      if (ch === 'G') lv.goal = { x, y };
+      if (ch === '#') lv.rocks.add(`${x},${y}`);
+    }));
+    return lv;
+  }
+
+  function startCoding(body) {
+    let unlocked = store.get('jhc-coding-level', 0);
+    let levelIdx = Math.min(unlocked, LEVELS.length - 1);
+    let program = [];
+    let running = false;
+    let lv = null;
+    let pos = null;
+
+    body.innerHTML = '';
+    const wrap = el('div', 'code-wrap');
+    const boardBox = el('div', 'code-board-box');
+    const levelBar = el('div', 'level-bar');
+    const prevLv = el('button', 'mini-btn', '◀');
+    const nextLv = el('button', 'mini-btn', '▶');
+    const lvLabel = el('span', 'lv-label');
+    levelBar.append(prevLv, lvLabel, nextLv);
+    const board = el('div', 'code-board');
+    boardBox.append(levelBar, board);
+
+    const panel = el('div', 'code-panel');
+    const progBox = el('div', 'program');
+    const pad = el('div', 'arrow-pad');
+    const ctrl = el('div', 'code-ctrl');
+    const runBtn = el('button', 'kid-btn run', '▶ Jalan!');
+    const undoBtn = el('button', 'kid-btn undo', '⌫ Hapus');
+    const clearBtn = el('button', 'kid-btn clear', '🗑️ Ulang');
+    ctrl.append(undoBtn, clearBtn, runBtn);
+    panel.append(el('div', 'panel-title', 'Perintah untuk kelinci:'), progBox, pad, ctrl);
+    wrap.append(boardBox, panel);
+    body.appendChild(wrap);
+
+    ['up', 'left', 'right', 'down'].forEach((d) => {
+      const b = el('button', `arrow a-${d}`, DIRS[d].ico);
+      b.type = 'button';
+      b.setAttribute('aria-label', DIRS[d].say);
+      NAV.makeTapButton(b, () => {
+        if (running || program.length >= MAX_CMDS) return;
+        program.push(d);
+        AUDIO.speak(DIRS[d].say);
+        drawProgram();
+      });
+      pad.appendChild(b);
+    });
+
+    function drawBoard() {
+      board.innerHTML = '';
+      board.style.setProperty('--cols', lv.cols);
+      board.style.setProperty('--rows', lv.rows);
+      for (let y = 0; y < lv.rows; y++) {
+        for (let x = 0; x < lv.cols; x++) {
+          const t = el('div', 'tile' + ((x + y) % 2 ? ' alt' : ''));
+          if (lv.rocks.has(`${x},${y}`)) t.textContent = '🪨';
+          if (lv.goal.x === x && lv.goal.y === y) { t.textContent = '🥕'; t.classList.add('goal'); }
+          board.appendChild(t);
+        }
+      }
+      const bunny = el('div', 'bunny', '🐰');
+      bunny.id = 'bunny';
+      board.appendChild(bunny);
+      placeBunny(lv.start);
+    }
+
+    function placeBunny(p) {
+      pos = { x: p.x, y: p.y };
+      const b = $('bunny');
+      if (b) {
+        b.style.setProperty('--x', p.x);
+        b.style.setProperty('--y', p.y);
+      }
+    }
+
+    function drawProgram(activeIdx = -1) {
+      progBox.innerHTML = '';
+      if (!program.length) {
+        progBox.appendChild(el('span', 'prog-empty', 'Tekan panah di bawah ⬇️'));
+      }
+      program.forEach((d, i) => {
+        progBox.appendChild(el('span', 'cmd' + (i === activeIdx ? ' active' : ''), DIRS[d].ico));
+      });
+    }
+
+    function loadLevel(i) {
+      levelIdx = i;
+      lv = parseLevel(LEVELS[i]);
+      program = [];
+      running = false;
+      lvLabel.textContent = `Level ${i + 1}`;
+      prevLv.disabled = i === 0;
+      nextLv.disabled = i >= unlocked || i >= LEVELS.length - 1;
+      wrap.classList.remove('running');
+      drawBoard();
+      drawProgram();
+      later(() => AUDIO.speak(i === 0
+        ? 'Bantu kelinci mengambil wortel! Tekan panah, lalu tekan tombol jalan.'
+        : `Level ${i + 1}. Bantu kelinci mengambil wortel!`), 250);
+    }
+
+    function fail(msg) {
+      AUDIO.oops();
+      const b = $('bunny');
+      if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+      AUDIO.speak(msg);
+      later(() => {
+        running = false;
+        wrap.classList.remove('running');
+        placeBunny(lv.start);
+        drawProgram();
+      }, 1600);
+    }
+
+    function win() {
+      AUDIO.success();
+      const b = $('bunny');
+      if (b) b.classList.add('happy');
+      celebrate(true);
+      if (levelIdx >= unlocked && levelIdx < LEVELS.length - 1) {
+        unlocked = levelIdx + 1;
+        store.set('jhc-coding-level', unlocked);
+      }
+      addStar('coding');
+      AUDIO.speak(`${AUDIO.randomPraise()} Kelinci dapat wortel!`);
+      later(() => {
+        running = false;
+        if (levelIdx < LEVELS.length - 1) loadLevel(levelIdx + 1);
+        else {
+          AUDIO.speak('Kamu sudah menyelesaikan semua level! Hebat sekali!');
+          loadLevel(0);
+        }
+      }, 3000);
+    }
+
+    function run() {
+      if (running) return;
+      if (!program.length) { AUDIO.speak('Tekan panah dulu, ya.'); return; }
+      running = true;
+      wrap.classList.add('running');
+      placeBunny(lv.start);
+      let i = 0;
+      const stepFn = () => {
+        if (i >= program.length) {
+          drawProgram();
+          fail('Belum sampai. Coba tambah panahnya!');
+          return;
+        }
+        drawProgram(i);
+        const d = DIRS[program[i]];
+        const nx = pos.x + d.dx;
+        const ny = pos.y + d.dy;
+        if (nx < 0 || ny < 0 || nx >= lv.cols || ny >= lv.rows) { fail('Aduh, jalannya habis. Coba lagi!'); return; }
+        if (lv.rocks.has(`${nx},${ny}`)) { fail('Aduh, ada batu! Coba jalan lain.'); return; }
+        AUDIO.step();
+        placeBunny({ x: nx, y: ny });
+        i++;
+        if (nx === lv.goal.x && ny === lv.goal.y) { later(win, 450); return; }
+        later(stepFn, 550);
+      };
+      later(stepFn, 300);
+    }
+
+    NAV.makeTapButton(runBtn, run);
+    NAV.makeTapButton(undoBtn, () => { if (!running) { program.pop(); drawProgram(); } });
+    NAV.makeTapButton(clearBtn, () => { if (!running) { program = []; placeBunny(lv.start); drawProgram(); } });
+    NAV.makeTapButton(prevLv, () => { if (!running && levelIdx > 0) loadLevel(levelIdx - 1); });
+    NAV.makeTapButton(nextLv, () => { if (!running && levelIdx < unlocked) loadLevel(levelIdx + 1); });
+
+    loadLevel(levelIdx);
+    return () => { running = false; };
+  }
+
+  /* =====================================================================
+   * Kegiatan: MEMBACA (suku kata: bo - la, man - di, se - pa - tu)
+   * Untuk menambah kata, cukup tambahkan { w: ['bo','la'], e: '⚽' } ke level.
+   * ===================================================================== */
+  const BACA_LEVELS = [
+    {
+      key: 1, label: 'Mudah', sample: 'bo-la',
+      words: [
+        { w: ['bo', 'la'], e: '⚽' }, { w: ['bu', 'ku'], e: '📖' }, { w: ['sa', 'pi'], e: '🐄' },
+        { w: ['ku', 'da'], e: '🐴' }, { w: ['ba', 'ju'], e: '👕' }, { w: ['to', 'pi'], e: '👒' },
+        { w: ['ka', 'ki'], e: '🦶' }, { w: ['ma', 'ta'], e: '👁️' }, { w: ['su', 'su'], e: '🥛' },
+        { w: ['ro', 'ti'], e: '🍞' }, { w: ['na', 'si'], e: '🍚' }, { w: ['gi', 'gi'], e: '🦷' },
+        { w: ['ma', 'du'], e: '🍯' }, { w: ['pi', 'ta'], e: '🎀' }, { w: ['ba', 'tu'], e: '🪨' }
+      ]
+    },
+    {
+      key: 2, label: 'Sedang', sample: 'man-di',
+      words: [
+        { w: ['man', 'di'], e: '🛁' }, { w: ['ma', 'kan'], e: '🍽️' }, { w: ['i', 'kan'], e: '🐟' },
+        { w: ['ru', 'mah'], e: '🏠' }, { w: ['mo', 'bil'], e: '🚗' }, { w: ['be', 'bek'], e: '🦆' },
+        { w: ['ku', 'cing'], e: '🐱' }, { w: ['pi', 'sang'], e: '🍌' }, { w: ['li', 'lin'], e: '🕯️' },
+        { w: ['je', 'ruk'], e: '🍊' }, { w: ['bu', 'nga'], e: '🌸' }, { w: ['ti', 'dur'], e: '😴' },
+        { w: ['mi', 'num'], e: '🥤' }, { w: ['te', 'lur'], e: '🥚' }, { w: ['ga', 'jah'], e: '🐘' },
+        { w: ['pa', 'yung'], e: '☂️' }, { w: ['a', 'pel'], e: '🍎' }, { w: ['ja', 'gung'], e: '🌽' }
+      ]
+    },
+    {
+      key: 3, label: 'Sulit', sample: 'se-pa-tu',
+      words: [
+        { w: ['se', 'pa', 'tu'], e: '👟' }, { w: ['bo', 'ne', 'ka'], e: '🧸' }, { w: ['ke', 'la', 'pa'], e: '🥥' },
+        { w: ['ke', 'lin', 'ci'], e: '🐰' }, { w: ['se', 'mang', 'ka'], e: '🍉' }, { w: ['se', 'pe', 'da'], e: '🚲' },
+        { w: ['ha', 'ri', 'mau'], e: '🐯' }, { w: ['pe', 'sa', 'wat'], e: '✈️' }, { w: ['ke', 're', 'ta'], e: '🚆' },
+        { w: ['ke', 'pi', 'ting'], e: '🦀' }
+      ]
+    }
+  ];
+  BACA_LEVELS.forEach((L) => L.words.forEach((x) => { x.id = x.w.join(''); x.level = L.key; }));
+
+  /** "bo. la. bola!" — dibaca per suku kata lalu digabung. */
+  function sayBlend(word, after) {
+    // memakai rekaman suku-xx.mp3 / kata-xxxx.mp3 bila ada, selain itu suara komputer
+    const parts = word.w.map((sy) => ({ clip: `suku-${sy}`, text: `${sy}.` }));
+    parts.push({ clip: `kata-${word.id}`, text: `${word.id}!` });
+    if (after) parts.push({ text: after });
+    AUDIO.speakClipSeq(parts);
+  }
+
+  function sylRow(word, cls = '') {
+    const row = el('div', 'syl-row ' + cls);
+    word.w.forEach((sy, i) => {
+      if (i) row.appendChild(el('span', 'syl-dash', '-'));
+      row.appendChild(el('span', `syl c${i % 3}`, sy));
+    });
+    return row;
+  }
+
+  function startBaca(body) {
+    let tab = 'eja';
+    let level = store.get('jhc-baca-level', 1);
+    const idx = { 1: 0, 2: 0, 3: 0 };
+    let stop = () => {};
+
+    setTabs(
+      [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' }],
+      tab,
+      (k) => { tab = k; clearTimers(); render(); }
+    );
+
+    const words = () => BACA_LEVELS[level - 1].words;
+
+    function levelBar() {
+      const bar = el('div', 'chips baca-levels');
+      BACA_LEVELS.forEach((L) => {
+        const b = el('button', L.key === level ? 'active' : '');
+        b.type = 'button';
+        b.innerHTML = `<b>${L.label}</b> <small>${L.sample}</small>`;
+        NAV.makeTapButton(b, () => {
+          level = L.key;
+          store.set('jhc-baca-level', level);
+          clearTimers();
+          render();
+        });
+        bar.appendChild(b);
+      });
+      return bar;
+    }
+
+    /* --- Baca: sentuh tiap suku kata, lalu gabungkan --- */
+    function eja() {
+      const list = words();
+      const word = list[idx[level] % list.length];
+      body.innerHTML = '';
+      body.appendChild(levelBar());
+      const card = el('div', 'baca-card');
+      const pic = el('div', 'baca-pic hidden-pic', '❓');
+      const row = el('div', 'syl-row big');
+      const joined = el('div', 'baca-word', '');
+      const hint = el('p', 'hint', 'Sentuh suku katanya satu per satu 👆');
+      let next = 0;
+      word.w.forEach((sy, i) => {
+        if (i) row.appendChild(el('span', 'syl-dash', '-'));
+        const t = el('button', `syl c${i % 3}` + (i === 0 ? ' next' : ''), sy);
+        t.type = 'button';
+        NAV.makeTapButton(t, () => {
+          AUDIO.speakClip(`suku-${sy}`, `${sy}.`);
+          if (i !== next) return; // urut dari kiri ke kanan
+          t.classList.remove('next');
+          t.classList.add('heard');
+          next++;
+          const nt = row.querySelectorAll('button.syl')[next];
+          if (nt) nt.classList.add('next');
+          else later(done, 700);
+        });
+        row.appendChild(t);
+      });
+      function done() {
+        joined.textContent = word.id;
+        pic.textContent = word.e;
+        pic.classList.remove('hidden-pic');
+        hint.textContent = '';
+        AUDIO.success();
+        addStar('baca');
+        celebrate(false);
+        later(() => sayBlend(word, AUDIO.randomPraise()), 300);
+        nextBtn.hidden = false;
+      }
+      const actions = el('div', 'baca-actions');
+      const help = el('button', 'kid-btn');
+      help.type = 'button';
+      help.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Bantu Aku</span>';
+      NAV.makeTapButton(help, () => sayBlend(word));
+      const nextBtn = el('button', 'kid-btn next');
+      nextBtn.type = 'button';
+      nextBtn.innerHTML = '<span>Kata Berikutnya</span><span class="ico" aria-hidden="true">▶</span>';
+      nextBtn.hidden = true;
+      NAV.makeTapButton(nextBtn, () => { idx[level]++; eja(); });
+      actions.append(help, nextBtn);
+      card.append(pic, row, joined);
+      body.append(card, hint, actions);
+      later(() => AUDIO.speak('Ayo baca! Sentuh suku katanya.'), 250);
+      return () => {};
+    }
+
+    /* --- Susun: dengar kata, susun suku katanya --- */
+    function susun() {
+      let locked = false;
+      function round() {
+        locked = false;
+        const list = words();
+        const word = list[idx[level] % list.length];
+        idx[level]++;
+        body.innerHTML = '';
+        body.appendChild(levelBar());
+        const promptRow = el('div', 'prompt-row');
+        const listen = el('button', 'kid-btn');
+        listen.type = 'button';
+        listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
+        const say = () => AUDIO.speak(`Susun kata: ${word.id}.`);
+        NAV.makeTapButton(listen, say);
+        promptRow.append(listen, el('div', 'prompt-text', 'Susun katanya!'));
+
+        const card = el('div', 'baca-card');
+        const slots = el('div', 'syl-row big');
+        const slotEls = word.w.map((_, i) => {
+          if (i) slots.appendChild(el('span', 'syl-dash', '-'));
+          const s = el('span', 'syl slot', '');
+          slots.appendChild(s);
+          return s;
+        });
+        card.append(el('div', 'baca-pic', word.e), slots);
+
+        // satu suku kata pengecoh dari kata lain (level Sedang & Sulit)
+        const tiles = word.w.slice();
+        if (level > 1) {
+          const others = list.filter((x) => x !== word).flatMap((x) => x.w).filter((sy) => !word.w.includes(sy));
+          if (others.length) tiles.push(pickOne(others));
+        }
+        const bank = el('div', 'syl-bank');
+        let next = 0;
+        shuffle(tiles).forEach((sy) => {
+          const t = el('button', 'syl tile', sy);
+          t.type = 'button';
+          NAV.makeTapButton(t, () => {
+            if (locked || t.classList.contains('used')) return;
+            if (sy === word.w[next]) {
+              AUDIO.speakClip(`suku-${sy}`, `${sy}.`);
+              slotEls[next].textContent = sy;
+              slotEls[next].classList.add('filled', `c${next % 3}`);
+              t.classList.add('used');
+              next++;
+              if (next === word.w.length) {
+                locked = true;
+                AUDIO.success();
+                addStar('baca');
+                celebrate(false);
+                later(() => sayBlend(word, AUDIO.randomPraise()), 500);
+                later(round, 3400);
+              }
+            } else {
+              t.classList.remove('wrong');
+              void t.offsetWidth;
+              t.classList.add('wrong');
+              AUDIO.oops();
+              AUDIO.speak(`${sy}. Belum tepat. Dengar lagi: ${word.id}.`);
+            }
+          });
+          bank.appendChild(t);
+        });
+        body.append(promptRow, card, bank);
+        later(say, 300);
+      }
+      round();
+      return () => { locked = true; };
+    }
+
+    /* --- Tebak: baca tulisannya, pilih gambarnya --- */
+    function pilih() {
+      body.innerHTML = '';
+      const lv = levelBar();
+      const quizBox = el('div', 'baca-quiz');
+      body.append(lv, quizBox);
+      return runQuiz(quizBox, {
+        act: 'baca',
+        pool: () => words(),
+        speakPrompt: () => AUDIO.speak('Ayo baca kata ini. Mana gambarnya?'),
+        promptText: (t, box) => { box.appendChild(sylRow(t)); },
+        label: null,
+        onWrong: (c) => AUDIO.speak(`Itu ${c.id}. Coba baca lagi, pelan-pelan.`),
+        onRight: (t) => sayBlend(t, AUDIO.randomPraise())
+      });
+    }
+
+    function render() {
+      stop();
+      stop = tab === 'eja' ? eja() : tab === 'susun' ? susun() : pilih();
+    }
+    render();
+    return () => stop();
+  }
+
+  const ACTIVITIES = {
+    baca: { title: 'Membaca', start: startBaca },
+    benda: { title: 'Tebak Benda', start: startBenda },
+    english: { title: 'English', start: startEnglish },
+    pola: { title: 'Pola', start: startPola },
+    coding: { title: 'Coding Kelinci', start: startCoding }
+  };
+
+  /* =====================================================================
+   * Beranda
+   * ===================================================================== */
+  function traceStars(prefixNum) {
+    return Object.entries(GAME.stars).reduce((sum, [k, v]) =>
+      sum + ((k.startsWith('num:') === prefixNum) ? v : 0), 0);
+  }
+
+  function refreshHubStars() {
+    const counts = {
+      letters: traceStars(false),
+      numbers: traceStars(true),
+      baca: actStars.baca || 0,
+      benda: actStars.benda || 0,
+      english: actStars.english || 0,
+      pola: actStars.pola || 0,
+      coding: actStars.coding || 0
+    };
+    document.querySelectorAll('[data-stars]').forEach((s) => {
+      const n = counts[s.dataset.stars] || 0;
+      s.textContent = n ? `⭐ ${n}` : '';
+    });
+    return counts;
+  }
+
+  const HUB = {
+    show(opts = {}) {
+      stopActivity();
+      showScreen('hub');
+      refreshHubStars();
+      if (opts.greet) later(() => AUDIO.speakClip('sapa-halo', 'Halo! Mau main apa hari ini?'), 300);
+    }
+  };
+
+  document.querySelectorAll('[data-activity]').forEach((card) => {
+    NAV.makeTapButton(card, () => {
+      const key = card.dataset.activity;
+      if (key === 'letters' || key === 'numbers') {
+        showScreen('trace');
+        GAME.open(key);
+      } else {
+        openActivity(key);
+      }
+    });
+  });
+
+  NAV.makeHoldButton($('btnHomeAct'), () => HUB.show());
+
+  /* =====================================================================
+   * Area Orang Tua
+   * ===================================================================== */
+  function openParents() {
+    const counts = refreshHubStars();
+    const list = $('progressList');
+    list.innerHTML = '';
+    const letterKeys = Object.keys(GAME.stars).filter((k) => !k.startsWith('num:'));
+    const numKeys = Object.keys(GAME.stars).filter((k) => k.startsWith('num:'));
+    const codingLevel = store.get('jhc-coding-level', 0);
+    const rows = [
+      ['✏️ Huruf', `${new Set(letterKeys.map((k) => k.split(':')[1])).size} huruf dikuasai · ⭐ ${counts.letters}`],
+      ['🔢 Angka', `${numKeys.length} dari ${GAME.NUMBERS.length} angka · ⭐ ${counts.numbers}`],
+      ['📖 Membaca', `⭐ ${counts.baca} kata dibaca`],
+      ['🧸 Benda', `⭐ ${counts.benda} jawaban benar`],
+      ['🗣️ English', `⭐ ${counts.english}`],
+      ['🔴 Pola', `⭐ ${counts.pola} pola benar`],
+      ['🐰 Coding', `Level ${Math.min(codingLevel + 1, LEVELS.length)} dari ${LEVELS.length} terbuka`]
+    ];
+    rows.forEach(([a, b]) => {
+      const li = el('li');
+      li.append(el('b', null, a), el('span', null, b));
+      list.appendChild(li);
+    });
+
+    const sup = CFG.support || {};
+    const links = (sup.links || []).filter((l) => l && l.url);
+    $('supportBox').hidden = links.length === 0;
+    $('supportTitle').textContent = sup.title || '';
+    $('supportText').textContent = sup.text || '';
+    const box = $('supportLinks');
+    box.innerHTML = '';
+    links.forEach((l) => {
+      const a = el('a', 'support-link', l.label);
+      a.href = l.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      box.appendChild(a);
+    });
+    $('appVersion').textContent = `v${CFG.version || ''}`;
+    $('parents').hidden = false;
+  }
+
+  /* ---------- Pengaturan suara ---------- */
+  function buildVoiceSettings() {
+    const cur = AUDIO.getSettings();
+    const sel = $('voiceSelect');
+    sel.innerHTML = '';
+    const voices = AUDIO.idVoices();
+    const auto = el('option', null, 'Otomatis (terbaik yang tersedia)');
+    auto.value = '';
+    sel.appendChild(auto);
+    voices.forEach((v) => {
+      const o = el('option', null, v.name.replace(/^Microsoft |\s*-\s*Indonesian.*$/g, ''));
+      o.value = v.voiceURI;
+      sel.appendChild(o);
+    });
+    if (!voices.length) auto.textContent = 'Tidak ada suara Indonesia di perangkat ini';
+    sel.value = cur.voiceURI || '';
+    document.querySelectorAll('.chips[data-setting] button').forEach((b) => {
+      const key = b.parentElement.dataset.setting;
+      b.classList.toggle('active', cur[key] === b.dataset.val);
+    });
+  }
+  $('voiceSelect').addEventListener('change', (e) => {
+    AUDIO.setSettings({ voiceURI: e.target.value });
+    AUDIO.testVoice();
+  });
+  document.querySelectorAll('.chips[data-setting] button').forEach((b) => {
+    b.addEventListener('click', () => {
+      AUDIO.setSettings({ [b.parentElement.dataset.setting]: b.dataset.val });
+      buildVoiceSettings();
+      AUDIO.testVoice();
+    });
+  });
+  $('btnTestVoice').addEventListener('click', () => { AUDIO.unlock(); AUDIO.testVoice(); });
+
+  NAV.makeHoldButton($('btnParents'), () => { openParents(); buildVoiceSettings(); });
+  NAV.makeTapButton($('btnCloseParents'), () => { $('parents').hidden = true; });
+  NAV.makeHoldButton($('btnResetProgress'), () => {
+    ['jhc-stars', 'jhc-act-stars', 'jhc-coding-level'].forEach((k) => {
+      try { localStorage.removeItem(k); } catch (e) { /* abaikan */ }
+    });
+    location.reload();
+  });
+
+  /* ---------- Sinkronkan ikon suara di semua layar ---------- */
+  GAME.updateMuteBtn();
+
+  /* ---------- PWA: mode offline (hanya di situs http/https biasa) ---------- */
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* mis. di dalam sandbox */ });
+    });
+  }
+
+  window.JHC_HUB = HUB;
+  window.JHC_ACT = { openActivity, VOCAB, LEVELS, parseLevel };
+})();

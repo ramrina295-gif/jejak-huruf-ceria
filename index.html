@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#fff4d6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Jejak Huruf Ceria</title>
+  <meta name="claude:search" content="Permainan edukasi untuk anak prasekolah usia sekitar 4 tahun: menelusuri huruf dan angka, mengenal benda, kosakata bahasa Inggris, melanjutkan pola, dan coding sederhana dengan panah. Tampilan cerah penuh gambar dengan suara pelafalan, dan tombol pengaturan harus ditahan agar aman dari sentuhan tidak sengaja. Mirip buku aktivitas PAUD digital.">
+  <meta name="description" content="Jejak Huruf Ceria — game edukasi anak 4 tahun: menulis huruf & angka, mengenal benda, bahasa Inggris, pola, dan coding sederhana. Aman untuk anak, tanpa iklan, bisa dimainkan offline.">
+  <meta property="og:title" content="Jejak Huruf Ceria — Belajar Seru untuk Anak 4 Tahun">
+  <meta property="og:description" content="Menulis huruf & angka, mengenal benda, bahasa Inggris, pola, dan coding sederhana.">
+  <meta property="og:image" content="icons/icon-512.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="hub">
+
+  <!-- ================= BERANDA: pilih kegiatan ================= -->
+  <section class="screen hub" id="hub" aria-label="Beranda">
+    <header class="hub-top">
+      <button id="btnParents" class="nav-btn round" type="button" aria-label="Area Orang Tua — tahan 1,5 detik">
+        <span class="ico" aria-hidden="true">👨‍👩‍👧</span><span class="lbl">Orang Tua</span>
+      </button>
+      <h1 class="hub-title">Jejak Huruf <span>Ceria</span></h1>
+      <button class="nav-btn round mute-btn" type="button" aria-label="Suara — tahan 1,5 detik">
+        <span class="ico mute-icon" aria-hidden="true">🔊</span><span class="lbl">Suara</span>
+      </button>
+    </header>
+    <p class="hub-sub">Mau main apa hari ini?</p>
+    <div class="hub-grid" id="hubGrid">
+      <button class="act-card c-huruf" data-activity="letters"><span class="pic">✏️</span><b>Huruf</b><small>A B C · a b c</small><span class="stars" data-stars="letters"></span></button>
+      <button class="act-card c-angka" data-activity="numbers"><span class="pic">🔢</span><b>Angka</b><small>0 sampai 100</small><span class="stars" data-stars="numbers"></span></button>
+      <button class="act-card c-baca" data-activity="baca"><span class="pic">📖</span><b>Membaca</b><small>bo - la</small><span class="stars" data-stars="baca"></span></button>
+      <button class="act-card c-benda" data-activity="benda"><span class="pic">🧸</span><b>Benda</b><small>Tebak gambar</small><span class="stars" data-stars="benda"></span></button>
+      <button class="act-card c-inggris" data-activity="english"><span class="pic">🗣️</span><b>English</b><small>Bahasa Inggris</small><span class="stars" data-stars="english"></span></button>
+      <button class="act-card c-pola" data-activity="pola"><span class="pic">🔴🔵</span><b>Pola</b><small>Apa selanjutnya?</small><span class="stars" data-stars="pola"></span></button>
+      <button class="act-card c-coding" data-activity="coding"><span class="pic">🐰</span><b>Coding</b><small>Bantu kelinci</small><span class="stars" data-stars="coding"></span></button>
+    </div>
+  </section>
+
+  <!-- ================= TRACING: huruf & angka ================= -->
+  <div class="screen" id="app">
+    <!-- Bar atas: navigasi & pengaturan (TEKAN & TAHAN) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btnHomeTrace" class="nav-btn round" type="button" aria-label="Beranda — tahan 1,5 detik">
+          <span class="ico" aria-hidden="true">🏠</span><span class="lbl">Beranda</span>
+        </button>
+        <button id="btnMenu" class="nav-btn round" type="button" aria-label="Pilih Huruf — tahan 1,5 detik">
+          <span class="ico" aria-hidden="true">🔤</span>
+          <span class="lbl" id="menuLabel">Pilih Huruf</span>
+        </button>
+      </div>
+
+      <div class="mode-switch" role="radiogroup" aria-label="Mode huruf (tahan untuk mengganti)">
+        <button class="mode-btn" type="button" role="radio" data-mode="upper">
+          <span class="mode-sample">ABC</span><span class="mode-name">Huruf Besar</span>
+        </button>
+        <button class="mode-btn" type="button" role="radio" data-mode="lower">
+          <span class="mode-sample">abc</span><span class="mode-name">Huruf Kecil</span>
+        </button>
+        <button class="mode-btn" type="button" role="radio" data-mode="pair">
+          <span class="mode-sample">Aa</span><span class="mode-name">Gabungan</span>
+        </button>
+      </div>
+
+      <button id="btnMute" class="nav-btn round mute-btn" type="button" aria-label="Suara — tahan 1,5 detik">
+        <span class="ico mute-icon" id="muteIcon" aria-hidden="true">🔊</span>
+        <span class="lbl">Suara</span>
+      </button>
+    </header>
+
+    <main class="stage">
+      <div class="word-card" id="wordCard">
+        <span class="letter-big" id="letterBig">A</span>
+        <span class="emoji" id="emoji" aria-hidden="true">🍎</span>
+        <span class="word" id="word">Apel</span>
+      </div>
+
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="board" aria-label="Area menelusuri"></canvas>
+        <div class="celebrate" id="celebrate" aria-live="polite"></div>
+      </div>
+    </main>
+
+    <footer class="actions">
+      <!-- Aksi anak: SEKALI SENTUH -->
+      <button id="btnListen" class="kid-btn" type="button">
+        <span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>
+      </button>
+      <button id="btnRetry" class="kid-btn" type="button">
+        <span class="ico" aria-hidden="true">↺</span><span class="txt">Ulangi Huruf</span>
+      </button>
+      <!-- Navigasi: TEKAN & TAHAN (hanya sebelum selesai) -->
+      <button id="btnSkip" class="nav-btn pill" type="button" aria-label="Lewati — tahan 1,5 detik">
+        <span class="ico" aria-hidden="true">⏭</span><span class="lbl">Lewati Huruf</span>
+      </button>
+      <!-- Muncul setelah selesai: SEKALI SENTUH -->
+      <button id="btnNext" class="kid-btn next" type="button" hidden>
+        <span class="txt">Huruf Berikutnya</span><span class="ico" aria-hidden="true">➜</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- ================= AKTIVITAS: benda, english, pola, coding ================= -->
+  <section class="screen activity" id="activity">
+    <header class="topbar">
+      <button id="btnHomeAct" class="nav-btn round" type="button" aria-label="Beranda — tahan 1,5 detik">
+        <span class="ico" aria-hidden="true">🏠</span><span class="lbl">Beranda</span>
+      </button>
+      <div class="act-head">
+        <h2 id="actTitle">Kegiatan</h2>
+        <div class="act-tabs" id="actTabs"></div>
+      </div>
+      <div class="act-right">
+        <span class="star-count" id="actStars">⭐ 0</span>
+        <button class="nav-btn round mute-btn" type="button" aria-label="Suara — tahan 1,5 detik">
+          <span class="ico mute-icon" aria-hidden="true">🔊</span><span class="lbl">Suara</span>
+        </button>
+      </div>
+    </header>
+    <main class="act-body" id="actBody"></main>
+    <div class="celebrate" id="actCelebrate" aria-live="polite"></div>
+  </section>
+
+  <div class="hold-hint" id="holdHint" role="status" aria-live="polite"></div>
+
+  <!-- ================= Layar mulai (membuka kunci audio) ================= -->
+  <div class="overlay start" id="start">
+    <div class="start-card">
+      <div class="start-pics" aria-hidden="true">✏️ 🔢 🧸 🗣️ 🔴 🐰</div>
+      <h1>Jejak Huruf <span>Ceria</span></h1>
+      <p class="sub">Belajar huruf, angka, benda, English, pola, dan coding!</p>
+      <button id="btnStart" class="kid-btn big" type="button">▶ Ayo Mulai!</button>
+      <p class="parent-note">
+        👨‍👩‍👧 <b>Untuk orang tua:</b> tombol bercincin (Beranda, Pilih Huruf, Mode, Suara, Lewati, Orang Tua)
+        harus <b>ditekan &amp; ditahan 1,5 detik</b> agar tidak tersentuh anak secara tidak sengaja.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= Menu pilih huruf/angka ================= -->
+  <div class="overlay" id="menu" hidden>
+    <div class="menu-card">
+      <div class="menu-head">
+        <h2><span id="menuTitle">Pilih Huruf</span> <small id="menuMode"></small></h2>
+        <button id="btnCloseMenu" class="close-btn" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <div class="range-tabs" id="menuTabs" hidden></div>
+      <div class="letter-grid" id="letterGrid"></div>
+    </div>
+  </div>
+
+  <!-- ================= Area orang tua ================= -->
+  <div class="overlay" id="parents" hidden>
+    <div class="menu-card parents-card">
+      <div class="menu-head">
+        <h2>Area Orang Tua</h2>
+        <button id="btnCloseParents" class="close-btn" type="button" aria-label="Tutup">✕</button>
+      </div>
+      <div class="parents-body">
+        <h3>Kemajuan anak</h3>
+        <ul class="progress-list" id="progressList"></ul>
+
+        <h3>Suara</h3>
+        <div class="voice-settings">
+          <label class="vs-row"><span>Pilih suara</span>
+            <select id="voiceSelect"></select>
+          </label>
+          <div class="vs-row"><span>Kecepatan</span>
+            <div class="chips" data-setting="rate">
+              <button type="button" data-val="pelan">🐢 Pelan</button>
+              <button type="button" data-val="sedang">🙂 Sedang</button>
+              <button type="button" data-val="cepat">🐇 Cepat</button>
+            </div>
+          </div>
+          <div class="vs-row"><span>Nada</span>
+            <div class="chips" data-setting="pitch">
+              <button type="button" data-val="normal">Normal</button>
+              <button type="button" data-val="ceria">Lebih ceria</button>
+            </div>
+          </div>
+          <button type="button" id="btnTestVoice" class="kid-btn small">🔊 Coba Suara</button>
+          <p class="vs-tip">Suara paling luwes: buka game di <b>Microsoft Edge</b> lalu pilih suara
+            <b>“Gadis Online (Natural)”</b>, atau di <b>Chrome</b> pilih <b>“Google Bahasa Indonesia”</b>.
+            Di Android: Setelan → Aksesibilitas → Output text-to-speech → pilih Google &amp; unduh suara Indonesia.</p>
+        </div>
+
+        <div class="support" id="supportBox">
+          <h3 id="supportTitle">Dukung Jejak Huruf Ceria</h3>
+          <p id="supportText"></p>
+          <div class="support-links" id="supportLinks"></div>
+        </div>
+
+        <h3>Tips bermain</h3>
+        <ul class="tips">
+          <li>Main 10–15 menit sehari sudah cukup. Dampingi dan beri pujian.</li>
+          <li>Tombol bercincin harus ditahan 1,5 detik, jadi anak tidak keluar dari kegiatan secara tidak sengaja.</li>
+          <li>Pasang ke layar utama: menu browser → <b>Tambahkan ke Layar Utama</b>. Setelah itu bisa dimainkan offline.</li>
+        </ul>
+
+        <div class="parents-foot">
+          <button id="btnResetProgress" class="nav-btn pill danger" type="button" aria-label="Hapus kemajuan — tahan 1,5 detik">
+            <span class="ico" aria-hidden="true">🗑️</span><span class="lbl">Hapus Kemajuan</span>
+          </button>
+          <a href="privasi.html" class="link">Kebijakan Privasi</a>
+          <span class="version" id="appVersion"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/letters.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/safe-nav.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/activities.js"></script>
+</body>
+</html>

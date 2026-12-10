@@ -1,0 +1,3 @@
+Taruh rekaman suara (MP3) di folder ini, lalu ubah recordings.enabled ke true di js/config.js.
+Contoh nama file: huruf-a-besar.mp3, huruf-a-kecil.mp3, huruf-a-gabungan.mp3, angka-7.mp3, angka-37.mp3
+Daftar lengkap ada di PANDUAN-SUARA.md.
