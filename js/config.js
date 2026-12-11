@@ -8,7 +8,7 @@
  * ========================================================================= */
 window.JHC_CONFIG = {
   appName: 'Jejak Huruf Ceria',
-  version: '2.5.0',
+  version: '2.5.1',
 
   /* Rekaman suara sendiri (paling alami). Ubah enabled ke true, lalu taruh file MP3
    * di folder audio/. Nama file: huruf-a-besar.mp3, huruf-a-kecil.mp3,

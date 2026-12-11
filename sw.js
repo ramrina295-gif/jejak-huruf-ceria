@@ -1,6 +1,6 @@
 /* Service worker: menyimpan file game agar bisa dimainkan offline.
  * Naikkan CACHE_VERSION setiap kali Anda meng-upload versi baru. */
-const CACHE_VERSION = 'jhc-v2.5.0';
+const CACHE_VERSION = 'jhc-v2.5.1';
 const FILES = [
   './', './index.html', './privasi.html', './manifest.webmanifest',
   './css/style.css',

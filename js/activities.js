@@ -875,7 +875,7 @@
       actions.append(help, nextBtn);
       card.append(pic, row, joined);
       body.append(card, hint, actions);
-      later(() => AUDIO.speak('Ayo baca! Sentuh suku katanya.'), 250);
+      later(() => AUDIO.speakClip('baca-ayo', 'Ayo baca! Sentuh suku katanya.'), 250);
       return () => {};
     }
 
@@ -893,7 +893,7 @@
         const listen = el('button', 'kid-btn');
         listen.type = 'button';
         listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
-        const say = () => AUDIO.speak(`Susun kata: ${word.id}.`);
+        const say = () => AUDIO.speakClipSeq([{ clip: 'baca-susun', text: 'Susun kata:' }, { clip: `kata-${word.id}`, text: `${word.id}.` }]);
         NAV.makeTapButton(listen, say);
         promptRow.append(listen, el('div', 'prompt-text', 'Susun katanya!'));
 
@@ -939,7 +939,7 @@
               void t.offsetWidth;
               t.classList.add('wrong');
               AUDIO.oops();
-              AUDIO.speak(`${sy}. Belum tepat. Dengar lagi: ${word.id}.`);
+              AUDIO.speakClipSeq([{ clip: `suku-${sy}`, text: `${sy}.` }, { clip: 'baca-dengar', text: 'Belum tepat. Dengar lagi:' }, { clip: `kata-${word.id}`, text: `${word.id}.` }]);
             }
           });
           bank.appendChild(t);
@@ -960,10 +960,10 @@
       return runQuiz(quizBox, {
         act: 'baca',
         pool: () => words(),
-        speakPrompt: () => AUDIO.speak('Ayo baca kata ini. Mana gambarnya?'),
+        speakPrompt: () => AUDIO.speakClip('baca-tebak', 'Ayo baca kata ini. Mana gambarnya?'),
         promptText: (t, box) => { box.appendChild(sylRow(t)); },
         label: null,
-        onWrong: (c) => AUDIO.speak(`Itu ${c.id}. Coba baca lagi, pelan-pelan.`),
+        onWrong: (c) => AUDIO.speakClipSeq([{ clip: 'baca-itu', text: 'Itu gambar' }, { clip: `kata-${c.id}`, text: `${c.id}.` }, { clip: 'baca-coba', text: 'Coba baca lagi, pelan-pelan.' }]),
         onRight: (t) => sayBlend(t, AUDIO.randomPraise())
       });
     }
