@@ -78,16 +78,90 @@
     { e: '☂️', id: 'payung', en: 'umbrella', cat: 'rumah' },
     { e: '🪑', id: 'kursi', en: 'chair', cat: 'rumah' },
     { e: '🛏️', id: 'tempat tidur', en: 'bed', cat: 'rumah' },
-    { e: '🥛', id: 'susu', en: 'milk', cat: 'rumah' }
+    { e: '🥛', id: 'susu', en: 'milk', cat: 'rumah' },
+    // v2.5: lebih banyak benda
+    { e: '🍞', id: 'roti', en: 'bread', cat: 'buah' },
+    { e: '🍚', id: 'nasi', en: 'rice', cat: 'buah' },
+    { e: '🥚', id: 'telur', en: 'egg', cat: 'buah' },
+    { e: '🍪', id: 'biskuit', en: 'cookie', cat: 'buah' },
+    { e: '🍦', id: 'es krim', en: 'ice cream', cat: 'buah' },
+    { e: '🥕', id: 'wortel', en: 'carrot', cat: 'buah' },
+    { e: '🦁', id: 'singa', en: 'lion', cat: 'hewan' },
+    { e: '🐒', id: 'monyet', en: 'monkey', cat: 'hewan' },
+    { e: '🐸', id: 'katak', en: 'frog', cat: 'hewan' },
+    { e: '🦆', id: 'bebek', en: 'duck', cat: 'hewan' },
+    { e: '🦒', id: 'jerapah', en: 'giraffe', cat: 'hewan' },
+    { e: '🐢', id: 'kura-kura', en: 'turtle', cat: 'hewan' },
+    { e: '🚑', id: 'ambulans', en: 'ambulance', cat: 'kendaraan' },
+    { e: '🚒', id: 'mobil pemadam', en: 'fire truck', cat: 'kendaraan' },
+    { e: '🚁', id: 'helikopter', en: 'helicopter', cat: 'kendaraan' },
+    { e: '🏍️', id: 'motor', en: 'motorcycle', cat: 'kendaraan' },
+    { e: '🧸', id: 'boneka', en: 'teddy bear', cat: 'rumah' },
+    { e: '🪥', id: 'sikat gigi', en: 'toothbrush', cat: 'rumah' },
+    { e: '🔑', id: 'kunci', en: 'key', cat: 'rumah' },
+    { e: '💡', id: 'lampu', en: 'lamp', cat: 'rumah' },
+    { e: '📺', id: 'televisi', en: 'TV', cat: 'rumah' },
+    { e: '🥄', id: 'sendok', en: 'spoon', cat: 'rumah' },
+    { e: '✏️', id: 'pensil', en: 'pencil', cat: 'sekolah' },
+    { e: '🖍️', id: 'krayon', en: 'crayon', cat: 'sekolah' },
+    { e: '✂️', id: 'gunting', en: 'scissors', cat: 'sekolah' },
+    { e: '🎒', id: 'tas', en: 'bag', cat: 'sekolah' },
+    { e: '📏', id: 'penggaris', en: 'ruler', cat: 'sekolah' },
+    { e: '👕', id: 'baju', en: 'shirt', cat: 'pakaian' },
+    { e: '👖', id: 'celana', en: 'pants', cat: 'pakaian' },
+    { e: '🧢', id: 'topi', en: 'hat', cat: 'pakaian' },
+    { e: '🧦', id: 'kaus kaki', en: 'socks', cat: 'pakaian' },
+    { e: '👗', id: 'gaun', en: 'dress', cat: 'pakaian' },
+    { e: '🧥', id: 'jaket', en: 'jacket', cat: 'pakaian' },
+    { e: '👁️', id: 'mata', en: 'eye', cat: 'tubuh' },
+    { e: '👂', id: 'telinga', en: 'ear', cat: 'tubuh' },
+    { e: '👃', id: 'hidung', en: 'nose', cat: 'tubuh' },
+    { e: '👄', id: 'mulut', en: 'mouth', cat: 'tubuh' },
+    { e: '✋', id: 'tangan', en: 'hand', cat: 'tubuh' },
+    { e: '🦶', id: 'kaki', en: 'foot', cat: 'tubuh' }
   ];
+
+  /* ---------- Aktivitas (kata kerja) ----------
+   * ing = bentuk "-ing" untuk kalimat "Who is running?" */
+  const ACTIONS = [
+    { e: '🏃', id: 'berlari', en: 'run', ing: 'running' },
+    { e: '🚶', id: 'berjalan', en: 'walk', ing: 'walking' },
+    { e: '🏊', id: 'berenang', en: 'swim', ing: 'swimming' },
+    { e: '😴', id: 'tidur', en: 'sleep', ing: 'sleeping' },
+    { e: '😋', id: 'makan', en: 'eat', ing: 'eating' },
+    { e: '🥤', id: 'minum', en: 'drink', ing: 'drinking' },
+    { e: '📖', id: 'membaca', en: 'read', ing: 'reading' },
+    { e: '✍️', id: 'menulis', en: 'write', ing: 'writing' },
+    { e: '🎨', id: 'menggambar', en: 'draw', ing: 'drawing' },
+    { e: '💃', id: 'menari', en: 'dance', ing: 'dancing' },
+    { e: '🎤', id: 'bernyanyi', en: 'sing', ing: 'singing' },
+    { e: '🧗', id: 'memanjat', en: 'climb', ing: 'climbing' },
+    { e: '🚴', id: 'bersepeda', en: 'ride a bike', ing: 'riding a bike' },
+    { e: '😭', id: 'menangis', en: 'cry', ing: 'crying' },
+    { e: '😂', id: 'tertawa', en: 'laugh', ing: 'laughing' },
+    { e: '👏', id: 'bertepuk tangan', en: 'clap', ing: 'clapping' },
+    { e: '👋', id: 'melambai', en: 'wave', ing: 'waving' },
+    { e: '🧑‍🍳', id: 'memasak', en: 'cook', ing: 'cooking' },
+    { e: '🧼', id: 'mencuci tangan', en: 'wash hands', ing: 'washing hands' },
+    { e: '🪥', id: 'menggosok gigi', en: 'brush teeth', ing: 'brushing teeth' },
+    { e: '🤔', id: 'berpikir', en: 'think', ing: 'thinking' }
+  ].map((a) => ({ ...a, verb: true, cat: 'aktivitas' }));
   const CATS = [
     { key: 'semua', label: 'Semua', e: '🌈' },
-    { key: 'buah', label: 'Buah', e: '🍎' },
+    { key: 'buah', label: 'Makanan', e: '🍎' },
     { key: 'hewan', label: 'Hewan', e: '🐱' },
     { key: 'kendaraan', label: 'Kendaraan', e: '🚗' },
-    { key: 'rumah', label: 'Di Rumah', e: '⚽' }
+    { key: 'rumah', label: 'Di Rumah', e: '⚽' },
+    { key: 'sekolah', label: 'Sekolah', e: '✏️' },
+    { key: 'pakaian', label: 'Pakaian', e: '👕' },
+    { key: 'tubuh', label: 'Tubuh', e: '👃' },
+    { key: 'aktivitas', label: 'Aktivitas', e: '🏃' }
   ];
-  const byCat = (cat) => (cat === 'semua' ? VOCAB : VOCAB.filter((v) => v.cat === cat));
+  const catCache = {};
+  const byCat = (cat) => (catCache[cat] = catCache[cat] ||
+    (cat === 'semua' ? VOCAB : cat === 'aktivitas' ? ACTIONS : VOCAB.filter((v) => v.cat === cat)));
+  /** "kucing" atau "yang sedang tidur" (untuk aktivitas). */
+  const idName = (v) => (v.verb ? `yang sedang ${v.id}` : v.id);
 
   /* =====================================================================
    * Layar & bintang
@@ -176,14 +250,27 @@
 
     let target = null;
     let locked = false;
+    // "kantong acak": setiap benda keluar sekali dulu sebelum ada yang terulang
+    let bag = [];
+    let bagSrc = null;
+    function nextTarget(pool) {
+      if (bagSrc !== pool || !bag.length) {
+        const last = target;
+        bag = shuffle(pool);
+        if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+        bagSrc = pool;
+      }
+      return bag.pop();
+    }
 
     NAV.makeTapButton(listenBtn, () => target && opts.speakPrompt(target));
 
     function round() {
       locked = false;
       const pool = opts.pool();
-      const choices = shuffle(pool).slice(0, Math.min(3, pool.length));
-      target = pickOne(choices);
+      target = nextTarget(pool);
+      const others = shuffle(pool.filter((v) => v !== target && v.e !== target.e)).slice(0, Math.min(2, pool.length - 1));
+      const choices = shuffle([target, ...others]);
       promptText.innerHTML = '';
       opts.promptText(target, promptText);
       grid.innerHTML = '';
@@ -234,11 +321,11 @@
       return runQuiz(body, {
         act: 'benda',
         pool: () => byCat(cat),
-        speakPrompt: (t) => AUDIO.speak(`Mana ${t.id}?`),
-        promptText: (t, box) => { box.textContent = `Mana ${t.id}?`; },
+        speakPrompt: (t) => AUDIO.speak(`Mana ${idName(t)}?`),
+        promptText: (t, box) => { box.textContent = `Mana ${idName(t)}?`; },
         label: null,
-        onWrong: (c, t) => AUDIO.speak(`Itu ${c.id}. Ayo cari ${t.id}!`),
-        onRight: (t) => AUDIO.speak(`${AUDIO.randomPraise()} Ini ${t.id}.`)
+        onWrong: (c, t) => AUDIO.speak(c.verb ? `Itu sedang ${c.id}. Ayo cari ${idName(t)}!` : `Itu ${c.id}. Ayo cari ${t.id}!`),
+        onRight: (t) => AUDIO.speak(t.verb ? `${AUDIO.randomPraise()} Ini sedang ${t.id}.` : `${AUDIO.randomPraise()} Ini ${t.id}.`)
       });
     }
     let quizStop = go();
@@ -249,23 +336,24 @@
    * Kegiatan: ENGLISH
    * ===================================================================== */
   function startEnglish(body) {
-    let tab = 'learn';
-    let idx = 0;
-    setTabs(
-      [{ key: 'learn', label: 'Belajar', e: '📖' }, { key: 'play', label: 'Main', e: '🎮' }],
-      tab,
-      (k) => { tab = k; clearTimers(); render(); }
-    );
+    const TABS = [
+      { key: 'learn', label: 'Benda', e: '📖' },
+      { key: 'play', label: 'Benda', e: '🎮' },
+      { key: 'learnAct', label: 'Aktivitas', e: '📖' },
+      { key: 'playAct', label: 'Aktivitas', e: '🎮' }
+    ];
+    let tab = store.get('jhc-english-tab', 'learn');
+    if (!TABS.some((t) => t.key === tab)) tab = 'learn';
+    const pos = { learn: 0, learnAct: 0 };
+    setTabs(TABS, tab, (k) => { tab = k; store.set('jhc-english-tab', k); clearTimers(); render(); });
 
     function sayCard(v) {
-      AUDIO.speakSeq([
-        { text: v.en, lang: 'en' },
-        { text: `${v.id}.`, lang: 'id' },
-        { text: v.en, lang: 'en' }
-      ]);
+      const parts = [{ text: v.en, lang: 'en' }, { text: `${v.id}.`, lang: 'id' }];
+      parts.push(v.verb ? { text: `I can ${v.en}!`, lang: 'en' } : { text: v.en, lang: 'en' });
+      AUDIO.speakSeq(parts);
     }
 
-    function learn() {
+    function learn(list, key) {
       body.innerHTML = '';
       const wrap = el('div', 'flash-wrap');
       const prev = el('button', 'kid-btn round-nav', '◀');
@@ -276,51 +364,67 @@
       card.type = 'button';
       const counter = el('div', 'flash-count');
       wrap.append(prev, card, next);
-      body.append(wrap, counter);
-      const hint = el('p', 'hint', 'Sentuh kartunya untuk mendengar 🔈');
-      body.appendChild(hint);
+      body.append(wrap, counter, el('p', 'hint', 'Sentuh kartunya untuk mendengar 🔈'));
 
+      const cur = () => list[pos[key]];
       function show() {
-        const v = VOCAB[idx];
+        const v = cur();
         card.innerHTML = '';
         card.append(el('span', 'pic', v.e), el('span', 'en', v.en), el('span', 'idw', v.id));
-        counter.textContent = `${idx + 1} / ${VOCAB.length}`;
+        counter.textContent = `${pos[key] + 1} / ${list.length}`;
         card.classList.remove('flip');
         void card.offsetWidth;
         card.classList.add('flip');
         later(() => sayCard(v), 200);
       }
-      NAV.makeTapButton(card, () => sayCard(VOCAB[idx]));
-      NAV.makeTapButton(prev, () => { idx = (idx - 1 + VOCAB.length) % VOCAB.length; show(); });
+      NAV.makeTapButton(card, () => sayCard(cur()));
+      NAV.makeTapButton(prev, () => { pos[key] = (pos[key] - 1 + list.length) % list.length; show(); });
       NAV.makeTapButton(next, () => {
-        idx = (idx + 1) % VOCAB.length;
-        if (idx % 5 === 0) addStar('english'); // bintang tiap 5 kartu
+        pos[key] = (pos[key] + 1) % list.length;
+        if (pos[key] % 5 === 0) addStar('english'); // bintang tiap 5 kartu
         show();
       });
       show();
       return () => {};
     }
 
-    function play() {
-      // Kuis memakai kata-kata di sekitar kartu yang sudah dilihat (lebih mudah untuk pemula)
-      const start = Math.max(0, Math.min(idx, VOCAB.length - 6));
-      const pool = VOCAB.slice(start, start + 6);
+    // Kalimat perintah bervariasi agar tidak selalu "Find the …"
+    const OBJ_ASK = [
+      (t) => `Find the ${t.en}!`,
+      (t) => `Where is the ${t.en}?`,
+      (t) => `Can you find the ${t.en}?`,
+      (t) => `Show me the ${t.en}!`,
+      (t) => `Tap the ${t.en}!`,
+      (t) => `Which one is the ${t.en}?`
+    ];
+    const ACT_ASK = [
+      (t) => `Who is ${t.ing}?`,
+      (t) => `Find someone ${t.ing}!`,
+      (t) => `Show me: ${t.en}!`,
+      (t) => `Who can ${t.en}?`,
+      (t) => `Which one is ${t.ing}?`
+    ];
+
+    function play(list, asks) {
+      let ask = '';
+      const say = (t) => AUDIO.speak(ask, 'en');
       return runQuiz(body, {
         act: 'english',
-        pool: () => pool,
-        speakPrompt: (t) => AUDIO.speak(`Find the ${t.en}!`, 'en'),
+        pool: () => list,
+        speakPrompt: say,
         promptText: (t, box) => {
-          box.append(el('span', 'en-prompt', `Find the ${t.en}!`));
-          box.append(el('small', 'id-hint', `(Cari ${t.id})`));
+          ask = pickOne(asks)(t);
+          box.append(el('span', 'en-prompt', ask));
+          box.append(el('small', 'id-hint', `(Cari ${idName(t)})`));
         },
         label: (item) => item.en,
         onWrong: (c, t) => AUDIO.speakSeq([
-          { text: `That is the ${c.en}.`, lang: 'en' },
-          { text: `Find the ${t.en}!`, lang: 'en' }
+          { text: c.verb ? `That is ${c.ing}.` : `That is the ${c.en}.`, lang: 'en' },
+          { text: ask, lang: 'en' }
         ]),
         onRight: (t) => AUDIO.speakSeq([
-          { text: `Yes! ${t.en}!`, lang: 'en' },
-          { text: `${t.id}. ${AUDIO.randomPraise()}`, lang: 'id' }
+          { text: t.verb ? `Yes! ${t.ing}!` : `Yes! The ${t.en}!`, lang: 'en' },
+          { text: `${t.verb ? 'sedang ' + t.id : t.id}. ${AUDIO.randomPraise()}`, lang: 'id' }
         ])
       });
     }
@@ -328,7 +432,10 @@
     let stop = () => {};
     function render() {
       stop();
-      stop = tab === 'learn' ? learn() : play();
+      stop = tab === 'learn' ? learn(VOCAB, 'learn')
+        : tab === 'learnAct' ? learn(ACTIONS, 'learnAct')
+        : tab === 'playAct' ? play(ACTIONS, ACT_ASK)
+        : play(VOCAB, OBJ_ASK);
     }
     render();
     return () => stop();
