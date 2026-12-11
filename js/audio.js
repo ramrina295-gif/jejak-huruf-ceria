@@ -39,7 +39,8 @@
   function idVoices() {
     if (!('speechSynthesis' in window)) return [];
     const all = window.speechSynthesis.getVoices();
-    const id = all.filter((v) => /^id/i.test(v.lang));
+    // Android lama menamai Bahasa Indonesia "in-ID"/"in_ID" (kode bahasa versi lama)
+    const id = all.filter((v) => /^(id|in)([-_]|$)/i.test(v.lang) || /indonesia/i.test(v.name));
     return id.length ? id : all.filter((v) => /^ms/i.test(v.lang)); // Melayu sebagai cadangan
   }
   function pickVoice() {
@@ -341,7 +342,8 @@
       return;
     }
     if (mode === 'pattern') {
-      speak(`${p} Kamu sudah menggambar ${letter.name}.`);
+      // rekaman gbr-<key>-ok ("Kamu sudah menggambar …!"), suara komputer bila belum ada
+      speakClipSeq([{ clip: `gbr-${letter.key}-ok`, text: `${p} Kamu sudah menggambar ${letter.name}.` }]);
       return;
     }
     const ch = mode === 'lower' ? letter.key.toLowerCase() : letter.key.toUpperCase();

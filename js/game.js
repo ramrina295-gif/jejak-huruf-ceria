@@ -182,7 +182,7 @@
   }
 
   function speakItem(item) {
-    if (state.set === 'patterns') AUDIO.speak(`Yuk, gambar ${item.name}, ${item.hint}. Mulai dari titik hijau.`);
+    if (state.set === 'patterns') AUDIO.speakClipSeq([{ clip: `gbr-${item.key}`, text: `Yuk, gambar ${item.name}, ${item.hint}. Mulai dari titik hijau.` }]);
     else if (state.set === 'numbers') AUDIO.speakNumber(item);
     else AUDIO.speakLetter(item, state.mode);
   }
