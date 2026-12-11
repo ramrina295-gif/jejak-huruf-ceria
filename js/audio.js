@@ -193,14 +193,17 @@
   function speakClipSeq(items, opts = {}) {
     if (muted) return;
     const gap = opts.gap == null ? 120 : opts.gap;
-    if (!items.some((it) => hasClip(it.clip))) { speakSeq(items); return; } // semuanya suara komputer
+    if (!items.some((it) => hasClip(it.clip) || it.alt)) { speakSeq(items); return; } // semuanya suara komputer
     stopVoice();
     const token = seqToken;
     const run = (i) => {
       if (token !== seqToken || muted || i >= items.length) return;
       const it = items[i];
       const next = () => { if (token === seqToken) run(i + 1); };
-      if (hasClip(it.clip)) playClipNow(it, token, () => setTimeout(next, gap), () => sayOne(it, token, next));
+      // it.alt = cadangan rekaman lain bila file ini belum ada (mis. potongan angka)
+      const fallback = it.alt ? () => speakClipSeq(it.alt, opts) : () => sayOne(it, token, next);
+      if (hasClip(it.clip)) playClipNow(it, token, () => setTimeout(next, gap), fallback);
+      else if (it.alt) fallback();
       else sayOne(it, token, next);
     };
     afterPraise(() => run(0));
@@ -306,9 +309,10 @@
   }
   function speakNumber(num) {
     const full = `angka-${num.key}`;
-    if (recCfg().numberParts && !hasClip(full)) {
-      // "Angka" + potongan angka, semuanya suara rekaman
-      speakClipSeq([{ clip: 'n-angka', text: 'Angka' }].concat(numberParts(num.count)), { gap: 40 });
+    if (recCfg().numberParts) {
+      // rekaman utuh angka-37.mp3 bila ada; kalau tidak: "Angka" + potongan angka
+      const parts = [{ clip: 'n-angka', text: 'Angka' }].concat(numberParts(num.count));
+      speakClipSeq([{ clip: full, text: numberPhrase(num), alt: parts }], { gap: 40 });
       return;
     }
     speakClip(full, numberPhrase(num));
@@ -328,6 +332,11 @@
   function speakPraise(letter, mode) {
     const p = randomPraise();
     if (mode === 'number') {
+      if (recCfg().numberParts && !p) {
+        // setelah rekaman pujian: ulangi angkanya dengan suara rekaman
+        speakClipSeq([{ clip: 'n-angka', text: 'Angka' }].concat(numberParts(letter.count)), { gap: 40 });
+        return;
+      }
       speak(`${p} Kamu sudah menulis angka ${letter.name}.`);
       return;
     }

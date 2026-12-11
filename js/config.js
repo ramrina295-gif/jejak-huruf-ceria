@@ -8,7 +8,7 @@
  * ========================================================================= */
 window.JHC_CONFIG = {
   appName: 'Jejak Huruf Ceria',
-  version: '2.4.0',
+  version: '2.4.1',
 
   /* Rekaman suara sendiri (paling alami). Ubah enabled ke true, lalu taruh file MP3
    * di folder audio/. Nama file: huruf-a-besar.mp3, huruf-a-kecil.mp3,
@@ -30,7 +30,7 @@ window.JHC_CONFIG = {
     /* Angka dari potongan rekaman (16 file: n-angka, n-nol … n-sembilan, n-sepuluh,
      * n-sebelas, n-belas, n-puluh, n-seratus). Ubah ke true setelah semua file ada,
      * maka angka 0–100 diucapkan dengan suara rekaman, mis. 37 = tiga + puluh + tujuh. */
-    numberParts: false
+    numberParts: true
   },
 
   support: {

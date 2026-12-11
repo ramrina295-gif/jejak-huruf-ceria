@@ -1,13 +1,15 @@
 /* Service worker: menyimpan file game agar bisa dimainkan offline.
  * Naikkan CACHE_VERSION setiap kali Anda meng-upload versi baru. */
-const CACHE_VERSION = 'jhc-v2.4.0';
+const CACHE_VERSION = 'jhc-v2.4.1';
 const FILES = [
   './', './index.html', './privasi.html', './manifest.webmanifest',
   './css/style.css',
   './js/config.js', './js/letters.js', './js/patterns.js', './js/audio.js', './js/safe-nav.js', './js/game.js', './js/activities.js',
   './audio/pujian-1.mp3', './audio/pujian-2.mp3', './audio/pujian-3.mp3', './audio/pujian-4.mp3',
   './audio/semangat-1.mp3', './audio/sapa-halo.mp3',
-  './audio/suku-bo.mp3', './audio/suku-la.mp3', './audio/suku-ma.mp3', './audio/suku-ka.mp3', './icons/icon-192.png', './icons/icon-512.png'
+  './audio/suku-bo.mp3', './audio/suku-la.mp3', './audio/suku-ma.mp3', './audio/suku-ka.mp3',
+  './audio/n-angka.mp3', './audio/n-nol.mp3', './audio/n-satu.mp3', './audio/n-dua.mp3', './audio/n-tiga.mp3', './audio/n-empat.mp3', './audio/n-lima.mp3', './audio/n-enam.mp3', './audio/n-tujuh.mp3', './audio/n-delapan.mp3', './audio/n-sembilan.mp3', './audio/n-sepuluh.mp3', './audio/n-sebelas.mp3', './audio/n-belas.mp3', './audio/n-puluh.mp3', './audio/n-seratus.mp3',
+  './icons/icon-192.png', './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (e) => {

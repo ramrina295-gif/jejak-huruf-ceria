@@ -56,29 +56,29 @@ Diputar ketika anak menjawab salah, lalu disusul petunjuk dari game. Supaya tida
 
 ---
 
-## Tahap 1c — Angka hemat (16 file, ±5 menit) ⭐ memperbaiki suara angka
+## Tahap 1c — Angka hemat (16 file) ✅ sudah lengkap
 Dengan 16 potongan ini, **semua angka 0–100** diucapkan dengan suara Anda. Game menyambungnya sendiri, misalnya 37 = *tiga* + *puluh* + *tujuh*, dan 15 = *lima* + *belas*. Kegiatan **Berhitung** juga memakainya saat menghitung bersama.
 
 Ucapkan **satu kata saja per file**, dengan nada datar dan jelas (jangan bertanya, jangan terlalu bersemangat), supaya enak disambung.
 
 | ☐ | Nama file | Ucapkan |
 |---|---|---|
-| ☐ | `n-angka.mp3` | angka |
-| ☐ | `n-nol.mp3` | nol |
-| ☐ | `n-satu.mp3` | satu |
-| ☐ | `n-dua.mp3` | dua |
-| ☐ | `n-tiga.mp3` | tiga |
-| ☐ | `n-empat.mp3` | empat |
-| ☐ | `n-lima.mp3` | lima |
-| ☐ | `n-enam.mp3` | enam |
-| ☐ | `n-tujuh.mp3` | tujuh |
-| ☐ | `n-delapan.mp3` | delapan |
-| ☐ | `n-sembilan.mp3` | sembilan |
-| ☐ | `n-sepuluh.mp3` | sepuluh |
-| ☐ | `n-sebelas.mp3` | sebelas |
-| ☐ | `n-belas.mp3` | belas |
-| ☐ | `n-puluh.mp3` | puluh |
-| ☐ | `n-seratus.mp3` | seratus |
+| ☑ | `n-angka.mp3` | angka |
+| ☑ | `n-nol.mp3` | nol |
+| ☑ | `n-satu.mp3` | satu |
+| ☑ | `n-dua.mp3` | dua |
+| ☑ | `n-tiga.mp3` | tiga |
+| ☑ | `n-empat.mp3` | empat |
+| ☑ | `n-lima.mp3` | lima |
+| ☑ | `n-enam.mp3` | enam |
+| ☑ | `n-tujuh.mp3` | tujuh |
+| ☑ | `n-delapan.mp3` | delapan |
+| ☑ | `n-sembilan.mp3` | sembilan |
+| ☑ | `n-sepuluh.mp3` | sepuluh |
+| ☑ | `n-sebelas.mp3` | sebelas |
+| ☑ | `n-belas.mp3` | belas |
+| ☑ | `n-puluh.mp3` | puluh |
+| ☑ | `n-seratus.mp3` | seratus |
 
 **Lebih mudah:** rekam semuanya dalam **satu file**, dengan jeda ±1 detik di antara kata, sesuai urutan tabel. Saya yang memotongnya menjadi 16 file.
 
