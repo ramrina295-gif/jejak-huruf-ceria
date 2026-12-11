@@ -5,12 +5,12 @@
 |---|---|---|
 | A | Pujian (12) | ✅ terpasang (`pujian-5` s/d `pujian-16`) |
 | B | Penyemangat (9) | ✅ terpasang (`semangat-2` s/d `semangat-10`) |
-| C1 | Suku kata 1 (30) | ❌ **perlu dibuat ulang**: terbaca terlalu cepat tanpa jeda, sehingga tidak bisa dipotong |
+| C1 | Suku kata 1 (30) | ✅ terpasang |
 | C2 | Suku kata 2 (30) | ✅ terpasang |
 | D1 + D2 | Kata utuh (43) | ✅ terpasang |
 | E | Petunjuk Membaca (6) | ✅ terpasang |
 
-> **Untuk C1:** buat dalam **generate terpisah**, hanya blok C1. Kalau tetap terbaca cepat, ganti setiap tanda jeda dengan tanda titik di baris sendiri, misalnya `bu.` lalu baris `.` lalu `ku.`, atau pakai versi "tanpa tanda jeda".
+> Semua rekaman kegiatan Membaca sudah lengkap: 64 suku kata, 43 kata, dan 6 petunjuk.
 
 Salin satu blok, tempel di ElevenLabs, lalu unduh hasilnya **sebagai satu file MP3**. Kirim file itu ke Claude untuk dipotong per kalimat dan dipasang ke game.
 
