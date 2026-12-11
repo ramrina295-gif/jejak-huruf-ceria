@@ -79,6 +79,10 @@
   }
 
   function makeUtterance(text, lang) {
+    // Beberapa browser (Safari/iOS, sebagian Android) memuat daftar suara terlambat
+    // tanpa memanggil onvoiceschanged → tanpa ini kalimat Indonesia bisa dibacakan
+    // oleh suara bawaan berbahasa Inggris (terdengar "berlogat Inggris").
+    if (!voice || (lang === 'en' && !voiceEN)) pickVoice();
     const u = new SpeechSynthesisUtterance(text);
     const v = lang === 'en' ? voiceEN : voice;
     u.lang = v ? v.lang : (lang === 'en' ? 'en-US' : 'id-ID');
@@ -186,8 +190,9 @@
    * kalau tidak memakai suara komputer. Contoh "bo. la. bola!":
    *   [{clip:'suku-bo', text:'bo.'}, {clip:'suku-la', text:'la.'}, {clip:'kata-bola', text:'bola!'}]
    */
-  function speakClipSeq(items) {
+  function speakClipSeq(items, opts = {}) {
     if (muted) return;
+    const gap = opts.gap == null ? 120 : opts.gap;
     if (!items.some((it) => hasClip(it.clip))) { speakSeq(items); return; } // semuanya suara komputer
     stopVoice();
     const token = seqToken;
@@ -195,7 +200,7 @@
       if (token !== seqToken || muted || i >= items.length) return;
       const it = items[i];
       const next = () => { if (token === seqToken) run(i + 1); };
-      if (hasClip(it.clip)) playClipNow(it, token, () => setTimeout(next, 120), () => sayOne(it, token, next));
+      if (hasClip(it.clip)) playClipNow(it, token, () => setTimeout(next, gap), () => sayOne(it, token, next));
       else sayOne(it, token, next);
     };
     afterPraise(() => run(0));
@@ -283,8 +288,34 @@
     if (ones === 0) return `Angka ${num.name}. Ada ${names(tens)} kelompok sepuluh.`;
     return `Angka ${num.name}. ${cap(names(tens * 10))}, ditambah ${names(ones)}.`;
   }
+  /**
+   * Potongan rekaman angka (hemat): cukup 15 file untuk semua angka 0–100,
+   * mis. 37 = "tiga" + "puluh" + "tujuh". Aktifkan dengan
+   * recordings.numberParts = true di js/config.js setelah semua file ada.
+   */
+  const UNIT_CLIP = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan'];
+  function numberParts(n) {
+    const c = (w) => ({ clip: `n-${w}`, text: w });
+    if (n < 10) return [c(UNIT_CLIP[n])];
+    if (n === 10) return [c('sepuluh')];
+    if (n === 11) return [c('sebelas')];
+    if (n < 20) return [c(UNIT_CLIP[n - 10]), c('belas')];
+    if (n === 100) return [c('seratus')];
+    const t = Math.floor(n / 10), u = n % 10;
+    return [c(UNIT_CLIP[t]), c('puluh')].concat(u ? [c(UNIT_CLIP[u])] : []);
+  }
   function speakNumber(num) {
-    speakClip(`angka-${num.key}`, numberPhrase(num));
+    const full = `angka-${num.key}`;
+    if (recCfg().numberParts && !hasClip(full)) {
+      // "Angka" + potongan angka, semuanya suara rekaman
+      speakClipSeq([{ clip: 'n-angka', text: 'Angka' }].concat(numberParts(num.count)), { gap: 40 });
+      return;
+    }
+    speakClip(full, numberPhrase(num));
+  }
+  /** Ucapkan angka saja (dipakai kegiatan Berhitung). */
+  function sayNumberSeq(n) {
+    return recCfg().numberParts ? numberParts(n) : [{ text: (window.JHC_LETTERS.nameID)(n) }];
   }
 
   const PRAISE = ['Hebat!', 'Pintar sekali!', 'Keren!', 'Bagus sekali!', 'Luar biasa!', 'Wah, rapi sekali!', 'Hore, berhasil!'];
@@ -298,6 +329,10 @@
     const p = randomPraise();
     if (mode === 'number') {
       speak(`${p} Kamu sudah menulis angka ${letter.name}.`);
+      return;
+    }
+    if (mode === 'pattern') {
+      speak(`${p} Kamu sudah menggambar ${letter.name}.`);
       return;
     }
     const ch = mode === 'lower' ? letter.key.toLowerCase() : letter.key.toUpperCase();
@@ -390,6 +425,8 @@
     stopSpeech,
     numberPhrase,
     speakNumber,
+    numberParts,
+    sayNumberSeq,
     randomPraise,
     oops,
     step,

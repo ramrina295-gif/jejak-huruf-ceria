@@ -5,6 +5,7 @@
   'use strict';
 
   const { GUIDE, LETTERS, NUMBERS, numberGlyphs, glyphsFor, displayChar, lettersForMode, glyphHasDescender } = window.JHC_LETTERS;
+  const { PATTERNS, patternGlyphs } = window.JHC_PATTERNS;
   const AUDIO = window.JHC_AUDIO;
   const NAV = window.JHC_SAFE_NAV;
 
@@ -21,7 +22,7 @@
 
   /* ---------- State ---------- */
   const state = {
-    set: 'letters',    // 'letters' (huruf) atau 'numbers' (angka)
+    set: 'letters',    // 'letters' (huruf), 'numbers' (angka) atau 'patterns' (gambar pola)
     mode: localStorage.getItem('jhc-mode') || 'upper',
     index: 0,
     strokes: [],       // { samples: [[x,y]...], color, isDot }
@@ -71,15 +72,23 @@
   }
 
   function currentLetters() {
+    if (state.set === 'patterns') return PATTERNS;
     return state.set === 'numbers' ? NUMBERS : lettersForMode(state.mode);
   }
   function itemChar(item) {
+    if (state.set === 'patterns') return item.icon;
     return state.set === 'numbers' ? item.key : displayChar(item, state.mode);
   }
   function starKey(item) {
     // format lama "mode:huruf" dipertahankan agar bintang yang sudah ada tetap terbaca
+    if (state.set === 'patterns') return `gbr:${item.key}`;
     return state.set === 'numbers' ? `num:${item.key}` : `${state.mode}:${item.key}`;
   }
+  const SET_TEXT = {
+    letters: { menu: 'Pilih Huruf', skip: 'Lewati Huruf', retry: 'Ulangi Huruf', next: 'Huruf Berikutnya' },
+    numbers: { menu: 'Pilih Angka', skip: 'Lewati Angka', retry: 'Ulangi Angka', next: 'Angka Berikutnya' },
+    patterns: { menu: 'Pilih Pola', skip: 'Lewati Pola', retry: 'Ulangi Pola', next: 'Pola Berikutnya' }
+  };
   function currentLetter() {
     return currentLetters()[state.index];
   }
@@ -88,7 +97,8 @@
     const list = currentLetters();
     state.index = ((index % list.length) + list.length) % list.length;
     const letter = list[state.index];
-    const glyphs = state.set === 'numbers' ? numberGlyphs(letter) : glyphsFor(letter, state.mode);
+    const glyphs = state.set === 'patterns' ? patternGlyphs(letter)
+      : state.set === 'numbers' ? numberGlyphs(letter) : glyphsFor(letter, state.mode);
 
     state.strokes = [];
     let colorIdx = 0;
@@ -103,7 +113,7 @@
         });
       });
     });
-    state.unitsWide = glyphs.length * 100;
+    state.unitsWide = state.set === 'patterns' ? letter.width : glyphs.length * 100;
     state.hasDescender = glyphs.some(glyphHasDescender);
     state.strokeIdx = 0;
     state.progress = 0;
@@ -115,7 +125,12 @@
 
     $('letterBig').textContent = itemChar(letter);
     const emojiEl = $('emoji');
-    if (state.set === 'numbers') {
+    if (state.set === 'patterns') {
+      $('word').textContent = letter.name;
+      emojiEl.textContent = letter.emoji;
+      emojiEl.classList.remove('count', 'place');
+      emojiEl.style.removeProperty('--cols');
+    } else if (state.set === 'numbers') {
       $('word').textContent = letter.name;
       // benda disusun per baris 5 agar mudah dihitung (5 + 3 = 8)
       emojiEl.textContent = '';
@@ -167,7 +182,8 @@
   }
 
   function speakItem(item) {
-    if (state.set === 'numbers') AUDIO.speakNumber(item);
+    if (state.set === 'patterns') AUDIO.speak(`Yuk, gambar ${item.name}, ${item.hint}. Mulai dari titik hijau.`);
+    else if (state.set === 'numbers') AUDIO.speakNumber(item);
     else AUDIO.speakLetter(item, state.mode);
   }
 
@@ -175,12 +191,15 @@
   function open(set) {
     if (state.set !== set) state.index = 0;
     state.set = set;
-    document.body.classList.toggle('set-numbers', set === 'numbers');
-    $('menuLabel').textContent = set === 'numbers' ? 'Pilih Angka' : 'Pilih Huruf';
-    $('btnMenu').setAttribute('aria-label', ($('menuLabel').textContent) + ' — tahan 1,5 detik');
-    $('btnSkip').querySelector('.lbl').textContent = set === 'numbers' ? 'Lewati Angka' : 'Lewati Huruf';
-    $('btnRetry').querySelector('.txt').textContent = set === 'numbers' ? 'Ulangi Angka' : 'Ulangi Huruf';
-    $('btnNext').querySelector('.txt').textContent = set === 'numbers' ? 'Angka Berikutnya' : 'Huruf Berikutnya';
+    // set-numbers = sembunyikan pilihan Huruf Besar/Kecil (juga untuk pola)
+    document.body.classList.toggle('set-numbers', set !== 'letters');
+    document.body.classList.toggle('set-patterns', set === 'patterns');
+    const tx = SET_TEXT[set];
+    $('menuLabel').textContent = tx.menu;
+    $('btnMenu').setAttribute('aria-label', tx.menu + ' — tahan 1,5 detik');
+    $('btnSkip').querySelector('.lbl').textContent = tx.skip;
+    $('btnRetry').querySelector('.txt').textContent = tx.retry;
+    $('btnNext').querySelector('.txt').textContent = tx.next;
     loadLetter(state.index);
   }
 
@@ -224,6 +243,7 @@
   }
 
   function drawGuideLines() {
+    if (state.set === 'patterns') return; // pola tidak memakai garis buku tulis
     const v = state.view;
     const x0 = 8;
     const x1 = v.w - 8;
@@ -448,7 +468,8 @@
     stars[key] = (stars[key] || 0) + 1;
     localStorage.setItem('jhc-stars', JSON.stringify(stars));
     AUDIO.success();
-    setTimeout(() => AUDIO.speakPraise(letter, state.set === 'numbers' ? 'number' : state.mode), 500);
+    const praiseMode = state.set === 'patterns' ? 'pattern' : state.set === 'numbers' ? 'number' : state.mode;
+    setTimeout(() => AUDIO.speakPraise(letter, praiseMode), 500);
     celebrate();
     setCompleteUI(true);
   }
@@ -614,8 +635,8 @@
       b.innerHTML = `<span class="ch">${itemChar(l)}</span>` +
         `<span class="em">${l.emoji}</span>` +
         `<span class="st">${count ? '⭐'.repeat(Math.min(3, count)) : '·'}</span>`;
-      b.setAttribute('aria-label', state.set === 'numbers'
-        ? `Angka ${l.name}` : `Huruf ${itemChar(l)}, ${l.word}`);
+      b.setAttribute('aria-label', state.set === 'patterns' ? `Pola ${l.name}`
+        : state.set === 'numbers' ? `Angka ${l.name}` : `Huruf ${itemChar(l)}, ${l.word}`);
       b.addEventListener('click', () => {
         AUDIO.pop();
         closeMenu();
@@ -623,8 +644,9 @@
       });
       grid.appendChild(b);
     });
-    $('menuTitle').textContent = state.set === 'numbers' ? 'Pilih Angka' : 'Pilih Huruf';
-    $('menuMode').textContent = state.set === 'numbers' ? '0 – 100' : MODE_LABEL[state.mode];
+    $('menuTitle').textContent = SET_TEXT[state.set].menu;
+    $('menuMode').textContent = state.set === 'patterns' ? 'Garis & bentuk'
+      : state.set === 'numbers' ? '0 – 100' : MODE_LABEL[state.mode];
   }
 
   function openMenu() {
@@ -677,5 +699,5 @@
   requestAnimationFrame(render);
 
   // Untuk pengujian/debug
-  window.JHC_GAME = { state, open, loadLetter, setMode, updateMuteBtn, stars, LETTERS, NUMBERS };
+  window.JHC_GAME = { state, open, loadLetter, setMode, updateMuteBtn, stars, LETTERS, NUMBERS, PATTERNS };
 })();

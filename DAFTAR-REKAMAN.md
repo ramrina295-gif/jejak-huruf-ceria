@@ -44,24 +44,6 @@ Cukup taruh filenya di folder `audio/`.
 
 ---
 
-## Tahap 1 — Pujian (2 dari 8 sudah ada) ⭐ mulai dari sini
-Diputar acak setiap anak berhasil. Variasi membuat anak tidak bosan.
-
-| ☐ | Nama file | Contoh kalimat (boleh diganti) |
-|---|---|---|
-| ☑ | `pujian-1.mp3` | Kamu berhasil, good job! *(sudah ada)* |
-| ☑ | `pujian-2.mp3` | Wah, hebat! *(sudah ada)* |
-| ☐ | `pujian-3.mp3` | Wah, pintar! |
-| ☐ | `pujian-4.mp3` | Keren! Ayo lanjut! |
-| ☐ | `pujian-5.mp3` | Bagus sekali, terus semangat ya! |
-| ☐ | `pujian-6.mp3` | Hore, kamu bisa! |
-| ☐ | `pujian-7.mp3` | Luar biasa! Tos dulu! |
-| ☐ | `pujian-8.mp3` | Mantap! Kamu hebat! |
-
-Cukup taruh filenya di folder `audio/`, tanpa mengubah pengaturan apa pun. Kalau mau lebih dari 8 pujian, tambahkan namanya di `praise: [...]` di `js/config.js`.
-
----
-
 ## Tahap 1b — Penyemangat saat salah (1 dari 4 sudah ada)
 Diputar ketika anak menjawab salah, lalu disusul petunjuk dari game. Supaya tidak terdengar berulang-ulang, rekaman ini paling sering diputar **sekali setiap 15 detik**. Ucapkan dengan nada lembut dan tidak menyalahkan.
 
@@ -71,6 +53,36 @@ Diputar ketika anak menjawab salah, lalu disusul petunjuk dari game. Supaya tida
 | ☐ | `semangat-2.mp3` | Ayo coba lagi, pelan-pelan ya. |
 | ☐ | `semangat-3.mp3` | Hampir benar! Coba lagi, yuk. |
 | ☐ | `semangat-4.mp3` | Salah itu biasa. Ayo, sekali lagi! |
+
+---
+
+## Tahap 1c — Angka hemat (16 file, ±5 menit) ⭐ memperbaiki suara angka
+Dengan 16 potongan ini, **semua angka 0–100** diucapkan dengan suara Anda. Game menyambungnya sendiri, misalnya 37 = *tiga* + *puluh* + *tujuh*, dan 15 = *lima* + *belas*. Kegiatan **Berhitung** juga memakainya saat menghitung bersama.
+
+Ucapkan **satu kata saja per file**, dengan nada datar dan jelas (jangan bertanya, jangan terlalu bersemangat), supaya enak disambung.
+
+| ☐ | Nama file | Ucapkan |
+|---|---|---|
+| ☐ | `n-angka.mp3` | angka |
+| ☐ | `n-nol.mp3` | nol |
+| ☐ | `n-satu.mp3` | satu |
+| ☐ | `n-dua.mp3` | dua |
+| ☐ | `n-tiga.mp3` | tiga |
+| ☐ | `n-empat.mp3` | empat |
+| ☐ | `n-lima.mp3` | lima |
+| ☐ | `n-enam.mp3` | enam |
+| ☐ | `n-tujuh.mp3` | tujuh |
+| ☐ | `n-delapan.mp3` | delapan |
+| ☐ | `n-sembilan.mp3` | sembilan |
+| ☐ | `n-sepuluh.mp3` | sepuluh |
+| ☐ | `n-sebelas.mp3` | sebelas |
+| ☐ | `n-belas.mp3` | belas |
+| ☐ | `n-puluh.mp3` | puluh |
+| ☐ | `n-seratus.mp3` | seratus |
+
+**Lebih mudah:** rekam semuanya dalam **satu file**, dengan jeda ±1 detik di antara kata, sesuai urutan tabel. Saya yang memotongnya menjadi 16 file.
+
+Setelah semua file ada, pengaturan `numberParts: true` di `js/config.js` dinyalakan (saya yang mengurusnya).
 
 ---
 
@@ -251,7 +263,8 @@ Mulai dari **0–20**, karena paling sering dimainkan anak usia 4 tahun.
 ## Ringkasan
 | Tahap | Jumlah file | Perkiraan waktu | Dampak |
 |---|---|---|---|
-| 1. Pujian | 7 | 10 menit | ⭐⭐⭐ Didengar paling sering |
+| 1. Pujian | 4 | 5 menit | ⭐⭐⭐ Didengar paling sering |
+| 1c. Angka hemat | 16 (atau 1 file berjeda) | 5 menit | ⭐⭐⭐ Semua angka 0–100 jadi suara Anda |
 | 2. Suku kata | 64 | 20 menit | ⭐⭐⭐ Suara komputer paling lemah di sini |
 | 3. Huruf | 78 | 45 menit | ⭐⭐ |
 | 4. Angka 0–20 / 21–100 | 21 / 80 | 15 / 45 menit | ⭐⭐ / ⭐ |

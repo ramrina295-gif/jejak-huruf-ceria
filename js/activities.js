@@ -869,8 +869,170 @@
     return () => stop();
   }
 
+  /* =====================================================================
+   * Kegiatan: BERHITUNG (tambah & kurang dengan gambar)
+   * ===================================================================== */
+  const HITUNG_THEMES = [
+    { e: '🍎', w: 'apel' }, { e: '🍌', w: 'pisang' }, { e: '🐟', w: 'ikan' }, { e: '🐥', w: 'anak ayam' },
+    { e: '🍬', w: 'permen' }, { e: '⭐', w: 'bintang' }, { e: '🎈', w: 'balon' }, { e: '🚗', w: 'mobil' },
+    { e: '🌼', w: 'bunga' }, { e: '🧁', w: 'kue' }, { e: '🐞', w: 'kepik' }, { e: '🍓', w: 'stroberi' }
+  ];
+  const HITUNG_TABS = [
+    { key: 'tambah5', label: 'sampai 5', e: '➕', op: '+', max: 5 },
+    { key: 'tambah10', label: 'sampai 10', e: '➕', op: '+', max: 10 },
+    { key: 'kurang5', label: 'sampai 5', e: '➖', op: '-', max: 5 },
+    { key: 'kurang10', label: 'sampai 10', e: '➖', op: '-', max: 10 }
+  ];
+  const numID = (n) => window.JHC_LETTERS.nameID(n);
+  const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+  function startHitung(body) {
+    let tab = store.get('jhc-hitung-tab', 'tambah5');
+    if (!HITUNG_TABS.some((t) => t.key === tab)) tab = 'tambah5';
+    let q = null;
+    let locked = false;
+    let lastKey = '';
+
+    setTabs(HITUNG_TABS, tab, (k) => { tab = k; store.set('jhc-hitung-tab', k); clearTimers(); round(); });
+
+    function makeQuestion() {
+      const t = HITUNG_TABS.find((x) => x.key === tab);
+      let a, b, ans, key, guard = 0;
+      do {
+        if (t.op === '+') { ans = rnd(2, t.max); a = rnd(1, ans - 1); b = ans - a; }
+        else { a = rnd(2, t.max); b = rnd(1, a - 1); ans = a - b; }
+        key = `${a}${t.op}${b}`;
+      } while (key === lastKey && ++guard < 10);
+      lastKey = key;
+      return { op: t.op, a, b, ans, max: t.max, theme: pickOne(HITUNG_THEMES) };
+    }
+
+    function choicesFor(ans, max) {
+      const set = new Set([ans]);
+      const near = shuffle([ans - 1, ans + 1, ans - 2, ans + 2, ans + 3, ans - 3]);
+      near.forEach((n) => { if (set.size < 3 && n >= 0 && n <= max) set.add(n); });
+      for (let n = 0; set.size < 3; n++) set.add(n);
+      return shuffle([...set]).sort((x, y) => x - y); // urut kecil→besar agar mudah dibaca
+    }
+
+    function group(n, emoji, cls) {
+      const g = el('div', 'h-group ' + (cls || ''));
+      const items = el('div', 'h-items');
+      items.style.setProperty('--cols', Math.min(5, n));
+      for (let i = 0; i < n; i++) items.appendChild(el('span', 'h-item', emoji));
+      g.append(items, el('div', 'h-num', String(n)));
+      return g;
+    }
+
+    function prompt() {
+      const w = q.theme.w;
+      if (q.op === '+') {
+        return [
+          { text: `Ada ${numID(q.a)} ${w}.` },
+          { text: `Ditambah ${numID(q.b)} ${w} lagi.` },
+          { text: 'Jadi, semuanya ada berapa?' }
+        ];
+      }
+      return [
+        { text: `Ada ${numID(q.a)} ${w}.` },
+        { text: q.theme.w === 'balon' ? `Terbang ${numID(q.b)}.` : `Diambil ${numID(q.b)}.` },
+        { text: 'Sisa berapa?' }
+      ];
+    }
+    const speakPrompt = () => AUDIO.speakClipSeq(prompt());
+
+    /** Hitung bersama: benda menyala satu per satu sambil diucapkan. */
+    let countTimers = [];
+    function countAlong(items, onDone, keepPraise) {
+      countTimers.forEach(clearTimeout);
+      items.forEach((it) => it.classList.remove('lit'));
+      if (!keepPraise) AUDIO.stopSpeech();
+      countTimers = items.map((it, i) => later(() => {
+        it.classList.add('lit');
+        AUDIO.pop();
+        AUDIO.speakClipSeq(AUDIO.sayNumberSeq(i + 1));
+      }, i * 850));
+      if (onDone) later(onDone, items.length * 850 + 300);
+    }
+
+    function round() {
+      locked = false;
+      q = makeQuestion();
+      body.innerHTML = '';
+      const top = el('div', 'prompt-row');
+      const listen = el('button', 'kid-btn');
+      listen.type = 'button';
+      listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
+      const countBtn = el('button', 'kid-btn');
+      countBtn.type = 'button';
+      countBtn.innerHTML = '<span class="ico" aria-hidden="true">👆</span><span>Hitung Bersama</span>';
+      top.append(listen, countBtn);
+
+      const eq = el('div', 'h-eq');
+      let countItems;
+      if (q.op === '+') {
+        const g1 = group(q.a, q.theme.e, 'g-a');
+        const g2 = group(q.b, q.theme.e, 'g-b');
+        eq.append(g1, el('div', 'h-op', '+'), g2, el('div', 'h-op', '='), el('div', 'h-ask', '?'));
+        countItems = () => [...eq.querySelectorAll('.h-item')];
+      } else {
+        const g1 = group(q.a, q.theme.e, 'g-a');
+        // benda yang "pergi" ditandai dari belakang
+        const all = [...g1.querySelectorAll('.h-item')];
+        all.slice(q.a - q.b).forEach((it) => it.classList.add('leaving'));
+        eq.append(g1, el('div', 'h-op', '−'), el('div', 'h-num big', String(q.b)), el('div', 'h-op', '='), el('div', 'h-ask', '?'));
+        countItems = () => [...eq.querySelectorAll('.h-item:not(.leaving)')];
+      }
+
+      const grid = el('div', 'choice-grid h-choices');
+      choicesFor(q.ans, q.max).forEach((n) => {
+        const b = el('button', 'choice num-choice');
+        b.type = 'button';
+        b.appendChild(el('span', 'pic', String(n)));
+        b.setAttribute('aria-label', numID(n));
+        NAV.makeTapButton(b, () => choose(n, b));
+        grid.appendChild(b);
+      });
+      body.append(top, eq, grid);
+
+      NAV.makeTapButton(listen, speakPrompt);
+      NAV.makeTapButton(countBtn, () => countAlong(countItems()));
+      later(speakPrompt, 300);
+    }
+
+    function choose(n, btn) {
+      if (locked) return;
+      if (n === q.ans) {
+        locked = true;
+        btn.classList.add('right');
+        body.querySelectorAll('.num-choice').forEach((b) => { if (b !== btn) b.classList.add('fade'); });
+        const ask = body.querySelector('.h-ask');
+        if (ask) { ask.textContent = String(q.ans); ask.classList.add('done'); }
+        AUDIO.success();
+        addStar('hitung');
+        celebrate(false);
+        const opWord = q.op === '+' ? 'tambah' : 'kurang';
+        AUDIO.speakClipSeq([{ text: `${AUDIO.randomPraise()} ${numID(q.a)} ${opWord} ${numID(q.b)}, sama dengan ${numID(q.ans)}.` }]);
+        later(round, 4200);
+      } else {
+        btn.classList.remove('wrong');
+        void btn.offsetWidth;
+        btn.classList.add('wrong');
+        AUDIO.oops();
+        // bantu: hitung bersama benda yang tersisa / semuanya
+        const items = q.op === '+' ? [...body.querySelectorAll('.h-item')] : [...body.querySelectorAll('.h-item:not(.leaving)')];
+        AUDIO.speak('Yuk, kita hitung bersama.');
+        later(() => countAlong(items, null, true), 2400);
+      }
+    }
+
+    round();
+    return () => { q = null; };
+  }
+
   const ACTIVITIES = {
     baca: { title: 'Membaca', start: startBaca },
+    hitung: { title: 'Berhitung', start: startHitung },
     benda: { title: 'Tebak Benda', start: startBenda },
     english: { title: 'English', start: startEnglish },
     pola: { title: 'Pola', start: startPola },
@@ -880,15 +1042,18 @@
   /* =====================================================================
    * Beranda
    * ===================================================================== */
-  function traceStars(prefixNum) {
-    return Object.entries(GAME.stars).reduce((sum, [k, v]) =>
-      sum + ((k.startsWith('num:') === prefixNum) ? v : 0), 0);
+  /** Jenis bintang tracing dari kuncinya: num:… = angka, gbr:… = gambar pola, lainnya huruf. */
+  const traceKind = (k) => (k.startsWith('num:') ? 'numbers' : k.startsWith('gbr:') ? 'gambar' : 'letters');
+  function traceStars(kind) {
+    return Object.entries(GAME.stars).reduce((sum, [k, v]) => sum + (traceKind(k) === kind ? v : 0), 0);
   }
 
   function refreshHubStars() {
     const counts = {
-      letters: traceStars(false),
-      numbers: traceStars(true),
+      letters: traceStars('letters'),
+      numbers: traceStars('numbers'),
+      gambar: traceStars('gambar'),
+      hitung: actStars.hitung || 0,
       baca: actStars.baca || 0,
       benda: actStars.benda || 0,
       english: actStars.english || 0,
@@ -914,7 +1079,7 @@
   document.querySelectorAll('[data-activity]').forEach((card) => {
     NAV.makeTapButton(card, () => {
       const key = card.dataset.activity;
-      if (key === 'letters' || key === 'numbers') {
+      if (key === 'letters' || key === 'numbers' || key === 'patterns') {
         showScreen('trace');
         GAME.open(key);
       } else {
@@ -932,12 +1097,15 @@
     const counts = refreshHubStars();
     const list = $('progressList');
     list.innerHTML = '';
-    const letterKeys = Object.keys(GAME.stars).filter((k) => !k.startsWith('num:'));
-    const numKeys = Object.keys(GAME.stars).filter((k) => k.startsWith('num:'));
+    const letterKeys = Object.keys(GAME.stars).filter((k) => traceKind(k) === 'letters');
+    const numKeys = Object.keys(GAME.stars).filter((k) => traceKind(k) === 'numbers');
+    const gbrKeys = Object.keys(GAME.stars).filter((k) => traceKind(k) === 'gambar');
     const codingLevel = store.get('jhc-coding-level', 0);
     const rows = [
       ['✏️ Huruf', `${new Set(letterKeys.map((k) => k.split(':')[1])).size} huruf dikuasai · ⭐ ${counts.letters}`],
       ['🔢 Angka', `${numKeys.length} dari ${GAME.NUMBERS.length} angka · ⭐ ${counts.numbers}`],
+      ['🖍️ Gambar Pola', `${gbrKeys.length} dari ${GAME.PATTERNS.length} pola · ⭐ ${counts.gambar}`],
+      ['➕ Berhitung', `⭐ ${counts.hitung} soal benar`],
       ['📖 Membaca', `⭐ ${counts.baca} kata dibaca`],
       ['🧸 Benda', `⭐ ${counts.benda} jawaban benar`],
       ['🗣️ English', `⭐ ${counts.english}`],
