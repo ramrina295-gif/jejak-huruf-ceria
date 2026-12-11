@@ -9,8 +9,8 @@
 | C2 | Suku kata 2 (30) | ✅ terpasang |
 | D1 + D2 | Kata utuh (43) | ✅ terpasang |
 | E | Petunjuk Membaca (6) | ✅ terpasang |
-| F1 | Petunjuk Gambar Pola (13) | ⏳ belum direkam |
-| F2 | Pujian Gambar Pola (13) | ⏳ belum direkam |
+| F1 | Petunjuk Gambar Pola (13) | ✅ terpasang (dibuat langsung lewat konektor ElevenLabs) |
+| F2 | Pujian Gambar Pola (13) | ✅ terpasang |
 
 > Semua rekaman kegiatan Membaca sudah lengkap: 64 suku kata, 43 kata, dan 6 petunjuk.
 
