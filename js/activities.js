@@ -161,6 +161,11 @@
   const byCat = (cat) => (catCache[cat] = catCache[cat] ||
     (cat === 'semua' ? VOCAB : cat === 'aktivitas' ? ACTIONS : VOCAB.filter((v) => v.cat === cat)));
   /** "kucing" atau "yang sedang tidur" (untuk aktivitas). */
+  /** Rekaman nama benda/aktivitas: audio/nama-<id>.mp3 atau audio/aksi-<id>.mp3 */
+  const nameClip = (v) => (v.verb ? 'aksi-' : 'nama-') + v.id.replace(/ /g, '-');
+  /** "Mana …?" dengan rekaman (suara komputer bila rekaman belum ada). */
+  const bendaAsk = (t) => [t.verb ? { clip: 'benda-mana-sedang', text: 'Mana yang sedang' } : { clip: 'benda-mana', text: 'Mana' },
+    { clip: nameClip(t), text: `${t.id}?` }];
   const idName = (v) => (v.verb ? `yang sedang ${v.id}` : v.id);
 
   /* =====================================================================
@@ -321,11 +326,22 @@
       return runQuiz(body, {
         act: 'benda',
         pool: () => byCat(cat),
-        speakPrompt: (t) => AUDIO.speak(`Mana ${idName(t)}?`),
+        speakPrompt: (t) => AUDIO.speakClipSeq(bendaAsk(t)),
         promptText: (t, box) => { box.textContent = `Mana ${idName(t)}?`; },
         label: null,
-        onWrong: (c, t) => AUDIO.speak(c.verb ? `Itu sedang ${c.id}. Ayo cari ${idName(t)}!` : `Itu ${c.id}. Ayo cari ${t.id}!`),
-        onRight: (t) => AUDIO.speak(t.verb ? `${AUDIO.randomPraise()} Ini sedang ${t.id}.` : `${AUDIO.randomPraise()} Ini ${t.id}.`)
+        onWrong: (c, t) => AUDIO.speakClipSeq([
+          c.verb ? { clip: 'benda-itu-sedang', text: 'Itu sedang' } : { clip: 'benda-itu', text: 'Itu' },
+          { clip: nameClip(c), text: `${c.id}.` },
+          t.verb ? { clip: 'benda-cari-sedang', text: 'Ayo cari yang sedang' } : { clip: 'benda-cari', text: 'Ayo cari' },
+          { clip: nameClip(t), text: `${t.id}!` }
+        ]),
+        onRight: (t) => {
+          const p = AUDIO.randomPraise(); // kosong bila rekaman pujian sudah diputar
+          AUDIO.speakClipSeq((p ? [{ text: p }] : []).concat([
+            t.verb ? { clip: 'benda-ini-sedang', text: 'Ini sedang' } : { clip: 'benda-ini', text: 'Ini' },
+            { clip: nameClip(t), text: `${t.id}.` }
+          ]));
+        }
       });
     }
     let quizStop = go();
