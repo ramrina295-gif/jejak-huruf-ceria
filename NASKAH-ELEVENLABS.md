@@ -12,6 +12,11 @@
 | F1 | Petunjuk Gambar Pola (13) | ✅ terpasang (dibuat langsung lewat konektor ElevenLabs) |
 | F2 | Pujian Gambar Pola (13) | ✅ terpasang |
 | G | Tebak Benda: 67 nama benda, 21 aktivitas, 8 petunjuk | ✅ terpasang (`nama-*`, `aksi-*`, `benda-*`, dibuat lewat konektor ElevenLabs) |
+| H | Huruf A–Z: ajakan besar/kecil/gabungan + pujian (130 file) | ✅ terpasang (`huruf-<x>-*`) |
+| I | Pola: 20 nama + 3 kalimat | ✅ terpasang (`pola-*`) |
+| J | Coding: arah + 9 kalimat | ✅ terpasang (`kode-*`) |
+| K | Berhitung: 12 benda + 10 potongan kalimat (angka pakai `n-*`) | ✅ terpasang (`hitung-*`) |
+| L | English: 67 benda, 21 kata kerja + bentuk -ing, 13 awal kalimat | ✅ terpasang (`en-*`, `en-t-*`) |
 
 > Semua rekaman kegiatan Membaca sudah lengkap: 64 suku kata, 43 kata, dan 6 petunjuk.
 

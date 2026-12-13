@@ -363,10 +363,16 @@
     const pos = { learn: 0, learnAct: 0 };
     setTabs(TABS, tab, (k) => { tab = k; store.set('jhc-english-tab', k); clearTimers(); render(); });
 
+    // rekaman: en-<kata> (Inggris), nama-/aksi-<kata> (Indonesia), en-t-* (potongan kalimat)
+    const enClip = (s) => 'en-' + s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const enW = (s, end = '.') => ({ clip: enClip(s), text: s + end, lang: 'en' });
+    const enT = (key, text) => ({ clip: 'en-t-' + key, text, lang: 'en' });
+
     function sayCard(v) {
-      const parts = [{ text: v.en, lang: 'en' }, { text: `${v.id}.`, lang: 'id' }];
-      parts.push(v.verb ? { text: `I can ${v.en}!`, lang: 'en' } : { text: v.en, lang: 'en' });
-      AUDIO.speakSeq(parts);
+      const parts = [enW(v.en), { clip: nameClip(v), text: `${v.id}.`, lang: 'id' }];
+      if (v.verb) parts.push(enT('ican', 'I can'), enW(v.en, '!'));
+      else parts.push(enW(v.en));
+      AUDIO.speakClipSeq(parts, { gap: 250 });
     }
 
     function learn(list, key) {
@@ -405,43 +411,47 @@
     }
 
     // Kalimat perintah bervariasi agar tidak selalu "Find the …"
+    // [kunci rekaman en-t-*, awal kalimat, kata yang dipakai, tanda akhir]
     const OBJ_ASK = [
-      (t) => `Find the ${t.en}!`,
-      (t) => `Where is the ${t.en}?`,
-      (t) => `Can you find the ${t.en}?`,
-      (t) => `Show me the ${t.en}!`,
-      (t) => `Tap the ${t.en}!`,
-      (t) => `Which one is the ${t.en}?`
+      ['find', 'Find the', 'en', '!'],
+      ['where', 'Where is the', 'en', '?'],
+      ['show', 'Show me the', 'en', '!'],
+      ['tap', 'Tap the', 'en', '!'],
+      ['which', 'Which one is the', 'en', '?']
     ];
     const ACT_ASK = [
-      (t) => `Who is ${t.ing}?`,
-      (t) => `Find someone ${t.ing}!`,
-      (t) => `Show me: ${t.en}!`,
-      (t) => `Who can ${t.en}?`,
-      (t) => `Which one is ${t.ing}?`
+      ['who', 'Who is', 'ing', '?'],
+      ['someone', 'Find someone', 'ing', '!'],
+      ['whocan', 'Who can', 'en', '?']
     ];
+    const askText = (a, t) => `${a[1]} ${t[a[2]]}${a[3]}`;
+    const askSeq = (a, t) => [enT(a[0], a[1]), enW(t[a[2]], a[3])];
 
     function play(list, asks) {
-      let ask = '';
-      const say = (t) => AUDIO.speak(ask, 'en');
+      let ask = null;
+      const say = (t) => AUDIO.speakClipSeq(askSeq(ask, t), { gap: 60 });
       return runQuiz(body, {
         act: 'english',
         pool: () => list,
         speakPrompt: say,
         promptText: (t, box) => {
-          ask = pickOne(asks)(t);
-          box.append(el('span', 'en-prompt', ask));
+          ask = pickOne(asks);
+          box.append(el('span', 'en-prompt', askText(ask, t)));
           box.append(el('small', 'id-hint', `(Cari ${idName(t)})`));
         },
         label: (item) => item.en,
-        onWrong: (c, t) => AUDIO.speakSeq([
-          { text: c.verb ? `That is ${c.ing}.` : `That is the ${c.en}.`, lang: 'en' },
-          { text: ask, lang: 'en' }
-        ]),
-        onRight: (t) => AUDIO.speakSeq([
-          { text: t.verb ? `Yes! ${t.ing}!` : `Yes! The ${t.en}!`, lang: 'en' },
-          { text: `${t.verb ? 'sedang ' + t.id : t.id}. ${AUDIO.randomPraise()}`, lang: 'id' }
-        ])
+        onWrong: (c, t) => AUDIO.speakClipSeq([
+          c.verb ? enT('that', 'That is') : enT('thatthe', 'That is the'),
+          enW(c.verb ? c.ing : c.en)
+        ].concat(askSeq(ask, t)), { gap: 60 }),
+        onRight: (t) => {
+          const p = AUDIO.randomPraise(); // kosong bila rekaman pujian sudah diputar
+          AUDIO.speakClipSeq([
+            t.verb ? enT('yes', 'Yes!') : enT('yesthe', 'Yes! The'),
+            enW(t.verb ? t.ing : t.en, '!'),
+            { clip: nameClip(t), text: `${t.verb ? 'sedang ' + t.id : t.id}.`, lang: 'id' }
+          ].concat(p ? [{ text: p }] : []), { gap: 150 });
+        }
       });
     }
 
@@ -500,7 +510,9 @@
       listen.type = 'button';
       listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengar Lagi</span>';
       promptRow.append(listen, el('div', 'prompt-text', 'Apa selanjutnya?'));
-      const say = () => AUDIO.speak(p.seq.map((i) => p.set.names[i]).join(', ') + '. Apa selanjutnya?');
+      const polaClip = (i) => ({ clip: 'pola-' + p.set.names[i].replace(/ /g, '-'), text: p.set.names[i] + ',' });
+      const say = () => AUDIO.speakClipSeq(p.seq.map(polaClip)
+        .concat([{ clip: 'pola-apa', text: 'Apa selanjutnya?' }]), { gap: 60 });
       NAV.makeTapButton(listen, say);
 
       const row = el('div', 'pola-row');
@@ -529,7 +541,9 @@
             AUDIO.success();
             addStar('pola');
             celebrate(streak % 5 === 0);
-            AUDIO.speak(`${AUDIO.randomPraise()} Selanjutnya ${p.set.names[o]}.`);
+            const pr = AUDIO.randomPraise(); // kosong bila rekaman pujian sudah diputar
+            AUDIO.speakClipSeq((pr ? [{ text: pr }] : []).concat([
+              { clip: 'pola-selanjutnya', text: 'Selanjutnya' }, polaClip(o)]), { gap: 60 });
             later(round, 2800);
           } else {
             streak = Math.max(0, streak - 1);
@@ -537,7 +551,7 @@
             void b.offsetWidth;
             b.classList.add('wrong');
             AUDIO.oops();
-            AUDIO.speak('Hmm, belum tepat. Lihat lagi polanya, ya.');
+            AUDIO.speakClipSeq([{ clip: 'pola-salah', text: 'Hmm, belum tepat. Lihat lagi polanya, ya.' }]);
           }
         });
         grid.appendChild(b);
@@ -621,7 +635,7 @@
       NAV.makeTapButton(b, () => {
         if (running || program.length >= MAX_CMDS) return;
         program.push(d);
-        AUDIO.speak(DIRS[d].say);
+        AUDIO.speakClipSeq([{ clip: 'kode-' + DIRS[d].say, text: DIRS[d].say }]);
         drawProgram();
       });
       pad.appendChild(b);
@@ -675,16 +689,17 @@
       wrap.classList.remove('running');
       drawBoard();
       drawProgram();
-      later(() => AUDIO.speak(i === 0
-        ? 'Bantu kelinci mengambil wortel! Tekan panah, lalu tekan tombol jalan.'
-        : `Level ${i + 1}. Bantu kelinci mengambil wortel!`), 250);
+      later(() => AUDIO.speakClipSeq(i === 0
+        ? [{ clip: 'kode-mulai', text: 'Bantu kelinci mengambil wortel! Tekan panah, lalu tekan tombol jalan.' }]
+        : [{ clip: 'kode-level', text: 'Level' }].concat(AUDIO.sayNumberSeq(i + 1),
+          [{ clip: 'kode-bantu', text: 'Bantu kelinci mengambil wortel!' }])), 250);
     }
 
-    function fail(msg) {
+    function fail(clip, msg) {
       AUDIO.oops();
       const b = $('bunny');
       if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
-      AUDIO.speak(msg);
+      AUDIO.speakClipSeq([{ clip, text: msg }]);
       later(() => {
         running = false;
         wrap.classList.remove('running');
@@ -703,12 +718,13 @@
         store.set('jhc-coding-level', unlocked);
       }
       addStar('coding');
-      AUDIO.speak(`${AUDIO.randomPraise()} Kelinci dapat wortel!`);
+      const pr = AUDIO.randomPraise(); // kosong bila rekaman pujian sudah diputar
+      AUDIO.speakClipSeq((pr ? [{ text: pr }] : []).concat([{ clip: 'kode-menang', text: 'Kelinci dapat wortel!' }]));
       later(() => {
         running = false;
         if (levelIdx < LEVELS.length - 1) loadLevel(levelIdx + 1);
         else {
-          AUDIO.speak('Kamu sudah menyelesaikan semua level! Hebat sekali!');
+          AUDIO.speakClipSeq([{ clip: 'kode-selesai', text: 'Kamu sudah menyelesaikan semua level! Hebat sekali!' }]);
           loadLevel(0);
         }
       }, 3000);
@@ -716,7 +732,7 @@
 
     function run() {
       if (running) return;
-      if (!program.length) { AUDIO.speak('Tekan panah dulu, ya.'); return; }
+      if (!program.length) { AUDIO.speakClipSeq([{ clip: 'kode-tekan', text: 'Tekan panah dulu, ya.' }]); return; }
       running = true;
       wrap.classList.add('running');
       placeBunny(lv.start);
@@ -724,15 +740,15 @@
       const stepFn = () => {
         if (i >= program.length) {
           drawProgram();
-          fail('Belum sampai. Coba tambah panahnya!');
+          fail('kode-belum', 'Belum sampai. Coba tambah panahnya!');
           return;
         }
         drawProgram(i);
         const d = DIRS[program[i]];
         const nx = pos.x + d.dx;
         const ny = pos.y + d.dy;
-        if (nx < 0 || ny < 0 || nx >= lv.cols || ny >= lv.rows) { fail('Aduh, jalannya habis. Coba lagi!'); return; }
-        if (lv.rocks.has(`${nx},${ny}`)) { fail('Aduh, ada batu! Coba jalan lain.'); return; }
+        if (nx < 0 || ny < 0 || nx >= lv.cols || ny >= lv.rows) { fail('kode-habis', 'Aduh, jalannya habis. Coba lagi!'); return; }
+        if (lv.rocks.has(`${nx},${ny}`)) { fail('kode-batu', 'Aduh, ada batu! Coba jalan lain.'); return; }
         AUDIO.step();
         placeBunny({ x: nx, y: ny });
         i++;
@@ -1047,22 +1063,22 @@
       return g;
     }
 
+    // rekaman hitung-*: potongan kalimat + angka n-* + nama benda
+    const H = (k, text) => ({ clip: 'hitung-' + k, text });
+    const num = (n) => AUDIO.sayNumberSeq(n);
     function prompt() {
       const w = q.theme.w;
+      const thing = H(w.replace(/ /g, '-'), w + '.');
       if (q.op === '+') {
-        return [
-          { text: `Ada ${numID(q.a)} ${w}.` },
-          { text: `Ditambah ${numID(q.b)} ${w} lagi.` },
-          { text: 'Jadi, semuanya ada berapa?' }
-        ];
+        return [H('ada', 'Ada'), ...num(q.a), thing,
+          H('ditambah', 'Ditambah'), ...num(q.b), thing,
+          H('berapa', 'Jadi, semuanya ada berapa?')];
       }
-      return [
-        { text: `Ada ${numID(q.a)} ${w}.` },
-        { text: q.theme.w === 'balon' ? `Terbang ${numID(q.b)}.` : `Diambil ${numID(q.b)}.` },
-        { text: 'Sisa berapa?' }
-      ];
+      return [H('ada', 'Ada'), ...num(q.a), thing,
+        w === 'balon' ? H('terbang', 'Terbang') : H('diambil', 'Diambil'), ...num(q.b),
+        H('sisa', 'Sisa berapa?')];
     }
-    const speakPrompt = () => AUDIO.speakClipSeq(prompt());
+    const speakPrompt = () => AUDIO.speakClipSeq(prompt(), { gap: 70 });
 
     /** Hitung bersama: benda menyala satu per satu sambil diucapkan. */
     let countTimers = [];
@@ -1134,8 +1150,10 @@
         AUDIO.success();
         addStar('hitung');
         celebrate(false);
-        const opWord = q.op === '+' ? 'tambah' : 'kurang';
-        AUDIO.speakClipSeq([{ text: `${AUDIO.randomPraise()} ${numID(q.a)} ${opWord} ${numID(q.b)}, sama dengan ${numID(q.ans)}.` }]);
+        const pr = AUDIO.randomPraise(); // kosong bila rekaman pujian sudah diputar
+        AUDIO.speakClipSeq((pr ? [{ text: pr }] : []).concat(num(q.a),
+          [q.op === '+' ? H('tambah', 'tambah') : H('kurang', 'kurang')], num(q.b),
+          [H('sama', 'sama dengan')], num(q.ans)), { gap: 70 });
         later(round, 4200);
       } else {
         btn.classList.remove('wrong');
@@ -1144,8 +1162,8 @@
         AUDIO.oops();
         // bantu: hitung bersama benda yang tersisa / semuanya
         const items = q.op === '+' ? [...body.querySelectorAll('.h-item')] : [...body.querySelectorAll('.h-item:not(.leaving)')];
-        AUDIO.speak('Yuk, kita hitung bersama.');
-        later(() => countAlong(items, null, true), 2400);
+        AUDIO.speakClipSeq([H('yuk', 'Yuk, kita hitung bersama.')]);
+        later(() => countAlong(items, null, true), 3400);
       }
     }
 

@@ -350,7 +350,9 @@
     const extra = mode === 'pair'
       ? `Kamu sudah menulis ${letter.key.toUpperCase()} besar dan ${letter.key.toLowerCase()} kecil.`
       : `Kamu sudah menulis huruf ${ch}.`;
-    speak(`${p} ${extra}`);
+    // rekaman huruf-<x>-ok / huruf-<x>-ok-gabungan, suara komputer bila belum ada
+    const clip = `huruf-${letter.key.toLowerCase()}-ok${mode === 'pair' ? '-gabungan' : ''}`;
+    speakClipSeq([{ clip, text: `${p} ${extra}` }]);
   }
 
   /* ---------- Efek suara sintetis ---------- */
