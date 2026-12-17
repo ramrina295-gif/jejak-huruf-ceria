@@ -839,6 +839,12 @@
   const ngHTML = (t) => String(t).replace(/ng/gi, (m) => `<b class="ng">${m}</b>`);
   BACA_LEVELS.forEach((L) => L.words.forEach((x) => { x.id = x.w.join(''); x.level = L.key; }));
 
+  /* Metode fonik: kata dipecah jadi bunyi huruf (b-o / l-a), digabung jadi suku kata, lalu kata.
+   * Hanya kata tanpa huruf "e" (bunyinya bisa é atau ə), dari level Mudah, Sedang, dan Bunyi ng. */
+  const FONIK_WORDS = [1, 2, 4].flatMap((k) => BACA_LEVELS[k - 1].words).filter((x) => !x.w.join('').includes('e'));
+  const fonikLetters = (sy) => sy.match(/ng|./g); // "ng" satu bunyi
+  const fonikPart = (l) => ({ clip: `fonik-${l}`, text: `${l}.` });
+
   /** "bo. la. bola!" — dibaca per suku kata lalu digabung. */
   function sayBlend(word, after) {
     // memakai rekaman suku-xx.mp3 / kata-xxxx.mp3 bila ada, selain itu suara komputer
@@ -865,11 +871,14 @@
     if (!BACA_LEVELS.some((L) => L.key === level)) level = 1;
     const idx = { 1: 0, 2: 0, 3: 0, 4: 0 };
     let kIdx = store.get('jhc-baca-kalimat', 0);
+    let fIdx = store.get('jhc-baca-fonik', 0);
+    let fonikTold = false;
+    let gabungTold = false; // "Bunyinya digabung!" sekali saja
     let ngTold = false; // penjelasan bunyi "ng" sekali tiap level ng dipilih
     let stop = () => {};
 
     setTabs(
-      [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' },
+      [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'fonik', label: 'Fonik', e: '🔊' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' },
         { key: 'kalimat', label: 'Kalimat', e: '📝' }],
       tab,
       (k) => { tab = k; clearTimers(); render(); }
@@ -954,6 +963,85 @@
           { clip: 'baca-ng', text: 'Ingat ya, en dan ge dibaca bersama. Seperti pada bunga, dan pisang.' },
           { clip: 'baca-ayo', text: 'Ayo baca! Sentuh suku katanya.' }]), 250);
       } else later(() => AUDIO.speakClip('baca-ayo', 'Ayo baca! Sentuh suku katanya.'), 250);
+      return () => {};
+    }
+
+    /* --- Fonik: sentuh tiap huruf (bunyinya), huruf bergabung jadi suku kata, lalu kata --- */
+    function fonik() {
+      const word = FONIK_WORDS[fIdx % FONIK_WORDS.length];
+      body.innerHTML = '';
+      const card = el('div', 'baca-card');
+      const pic = el('div', 'baca-pic hidden-pic', '❓');
+      const row = el('div', 'fon-row');
+      const joined = el('div', 'baca-word', '');
+      const hint = el('p', 'hint', 'Sentuh hurufnya satu per satu, dengarkan bunyinya 👆');
+      const btns = [];
+      word.w.forEach((sy, si) => {
+        const g = el('div', `fon-syl c${si % 3}`);
+        const ls = fonikLetters(sy);
+        ls.forEach((l, li) => {
+          const t = el('button', 'fon-l');
+          t.type = 'button';
+          t.innerHTML = ngHTML(l);
+          t._info = { l, sy, si, last: li === ls.length - 1, g };
+          btns.push(t);
+          g.appendChild(t);
+        });
+        row.appendChild(g);
+      });
+      btns[0].classList.add('next');
+      let next = 0;
+      let busy = false;
+      btns.forEach((t, i) => NAV.makeTapButton(t, () => {
+        const { l, sy, si, last, g } = t._info;
+        if (busy) return; // tunggu bunyi gabungan selesai
+        if (i !== next) { AUDIO.speakClipSeq([fonikPart(l)]); return; } // urut dari kiri ke kanan
+        t.classList.remove('next');
+        t.classList.add('heard');
+        next++;
+        if (btns[next]) btns[next].classList.add('next');
+        if (!last) { AUDIO.speakClipSeq([fonikPart(l)]); return; }
+        // huruf terakhir suku kata: bunyinya digabung
+        const seq = [fonikPart(l)];
+        const explain = !gabungTold;
+        if (explain) { gabungTold = true; seq.push({ clip: 'fonik-gabung', text: 'Bunyinya digabung!' }); }
+        seq.push({ clip: `suku-${sy}`, text: `${sy}.` });
+        AUDIO.speakClipSeq(seq);
+        busy = true;
+        later(() => { busy = false; }, explain ? 3000 : 1300);
+        later(() => g.classList.add('joined'), 500);
+        if (!btns[next]) later(done, explain ? 3200 : 1500);
+      }));
+      function done() {
+        joined.innerHTML = ngHTML(word.id);
+        pic.textContent = word.e;
+        pic.classList.remove('hidden-pic');
+        hint.textContent = '';
+        AUDIO.success();
+        addStar('baca');
+        celebrate(false);
+        later(() => sayBlend(word, AUDIO.randomPraise()), 300);
+        nextBtn.hidden = false;
+      }
+      const actions = el('div', 'baca-actions');
+      const help = el('button', 'kid-btn');
+      help.type = 'button';
+      help.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Bantu Aku</span>';
+      NAV.makeTapButton(help, () => AUDIO.speakClipSeq(word.w.flatMap((sy) =>
+        fonikLetters(sy).map(fonikPart).concat([{ clip: `suku-${sy}`, text: `${sy}.` }]))
+        .concat([{ clip: `kata-${word.id}`, text: `${word.id}!` }])));
+      const nextBtn = el('button', 'kid-btn next');
+      nextBtn.type = 'button';
+      nextBtn.innerHTML = '<span>Kata Berikutnya</span><span class="ico" aria-hidden="true">▶</span>';
+      nextBtn.hidden = true;
+      NAV.makeTapButton(nextBtn, () => { fIdx++; store.set('jhc-baca-fonik', fIdx); fonik(); });
+      actions.append(help, nextBtn);
+      card.append(pic, row, joined);
+      body.append(card, hint, actions);
+      if (!fonikTold) {
+        fonikTold = true;
+        later(() => AUDIO.speakClip('baca-fonik', 'Ayo baca dengan bunyi huruf! Sentuh hurufnya satu per satu, lalu dengarkan bunyinya bergabung.'), 250);
+      }
       return () => {};
     }
 
@@ -1102,7 +1190,7 @@
 
     function render() {
       stop();
-      stop = tab === 'eja' ? eja() : tab === 'susun' ? susun() : tab === 'kalimat' ? kalimat() : pilih();
+      stop = tab === 'eja' ? eja() : tab === 'fonik' ? fonik() : tab === 'susun' ? susun() : tab === 'kalimat' ? kalimat() : pilih();
     }
     render();
     return () => stop();

@@ -19,6 +19,7 @@
 | L | English: 67 benda, 21 kata kerja + bentuk -ing, 13 awal kalimat | ✅ terpasang (`en-*`, `en-t-*`) |
 | M | Membaca "ng": 19 suku kata, 34 kata, 12 kalimat + 2 petunjuk | ✅ terpasang (`suku-*`, `kata-*`, `kalimat-*`, `baca-ng`, `baca-kalimat`) |
 | N | Mewarnai: 3 kalimat, 10 ajakan gambar, 10 nama warna | ✅ terpasang (`warna-*`) |
+| O | Fonik: 21 bunyi huruf (a i u o, b c d g h j k l m n p r s t w y, ng) + 2 petunjuk; 83 suku kata direkam ulang dengan bahasa dikunci ke Indonesia (perbaikan "hidung") | ✅ terpasang (`fonik-*`, `baca-fonik`, `suku-*`) |
 
 > Semua rekaman kegiatan Membaca sudah lengkap: 64 suku kata, 43 kata, dan 6 petunjuk.
 
