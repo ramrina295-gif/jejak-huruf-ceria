@@ -17,6 +17,8 @@
 | J | Coding: arah + 9 kalimat | ✅ terpasang (`kode-*`) |
 | K | Berhitung: 12 benda + 10 potongan kalimat (angka pakai `n-*`) | ✅ terpasang (`hitung-*`) |
 | L | English: 67 benda, 21 kata kerja + bentuk -ing, 13 awal kalimat | ✅ terpasang (`en-*`, `en-t-*`) |
+| M | Membaca "ng": 19 suku kata, 34 kata, 12 kalimat + 2 petunjuk | ✅ terpasang (`suku-*`, `kata-*`, `kalimat-*`, `baca-ng`, `baca-kalimat`) |
+| N | Mewarnai: 3 kalimat, 10 ajakan gambar, 10 nama warna | ✅ terpasang (`warna-*`) |
 
 > Semua rekaman kegiatan Membaca sudah lengkap: 64 suku kata, 43 kata, dan 6 petunjuk.
 

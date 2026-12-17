@@ -802,8 +802,41 @@
         { w: ['ha', 'ri', 'mau'], e: '🐯' }, { w: ['pe', 'sa', 'wat'], e: '✈️' }, { w: ['ke', 're', 'ta'], e: '🚆' },
         { w: ['ke', 'pi', 'ting'], e: '🦀' }
       ]
+    },
+    {
+      // kata dengan bunyi "ng" (n dan g dibaca bersama)
+      key: 4, label: 'Bunyi ng', sample: 'bu-rung',
+      words: [
+        { w: ['bu', 'rung'], e: '🐦' }, { w: ['bin', 'tang'], e: '⭐' }, { w: ['si', 'nga'], e: '🦁' },
+        { w: ['ku', 'ning'], e: '🟡' }, { w: ['u', 'ngu'], e: '🟣' }, { w: ['ba', 'wang'], e: '🧅' },
+        { w: ['hi', 'dung'], e: '👃' }, { w: ['gu', 'nung'], e: '⛰️' }, { w: ['ta', 'ngan'], e: '✋' },
+        { w: ['mang', 'ga'], e: '🥭' }, { w: ['ang', 'gur'], e: '🍇' }, { w: ['ang', 'sa'], e: '🦢' },
+        { w: ['la', 'ngit'], e: '🌌' }, { w: ['ka', 'cang'], e: '🥜' }, { w: ['jang', 'kar'], e: '⚓' },
+        { w: ['ka', 'ngu', 'ru'], e: '🦘' }, { w: ['ke', 'ran', 'jang'], e: '🧺' }
+      ]
     }
   ];
+
+  /** Kalimat pendek untuk tab Kalimat (banyak kata dengan bunyi "ng"). */
+  const KALIMAT = [
+    { w: ['Ini', 'bunga.'], e: '🌸' },
+    { w: ['Kucing', 'makan', 'ikan.'], e: '🐱🐟' },
+    { w: ['Bunga', 'itu', 'kuning.'], e: '🌼' },
+    { w: ['Adik', 'makan', 'pisang.'], e: '👧🍌' },
+    { w: ['Burung', 'terbang', 'tinggi.'], e: '🐦☁️' },
+    { w: ['Ibu', 'bawa', 'payung.'], e: '👩☂️' },
+    { w: ['Ada', 'bintang', 'di', 'langit.'], e: '⭐🌙' },
+    { w: ['Singa', 'sedang', 'tidur.'], e: '🦁😴' },
+    { w: ['Ayah', 'makan', 'jagung.'], e: '👨🌽' },
+    { w: ['Kakak', 'cuci', 'tangan.'], e: '🧒🙌' },
+    { w: ['Monyet', 'suka', 'mangga.'], e: '🐒🥭' },
+    { w: ['Angsa', 'berenang', 'di', 'kolam.'], e: '🦢💧' }
+  ];
+  const wordId = (w) => w.toLowerCase().replace(/[^a-z]/g, '');
+  KALIMAT.forEach((k) => { k.id = k.w.map(wordId).join('-'); k.text = k.w.join(' '); });
+
+  /** Tandai "ng" agar anak melihat n dan g dibaca bersama. */
+  const ngHTML = (t) => String(t).replace(/ng/gi, (m) => `<b class="ng">${m}</b>`);
   BACA_LEVELS.forEach((L) => L.words.forEach((x) => { x.id = x.w.join(''); x.level = L.key; }));
 
   /** "bo. la. bola!" — dibaca per suku kata lalu digabung. */
@@ -819,7 +852,9 @@
     const row = el('div', 'syl-row ' + cls);
     word.w.forEach((sy, i) => {
       if (i) row.appendChild(el('span', 'syl-dash', '-'));
-      row.appendChild(el('span', `syl c${i % 3}`, sy));
+      const s = el('span', `syl c${i % 3}`);
+      s.innerHTML = ngHTML(sy);
+      row.appendChild(s);
     });
     return row;
   }
@@ -827,11 +862,15 @@
   function startBaca(body) {
     let tab = 'eja';
     let level = store.get('jhc-baca-level', 1);
-    const idx = { 1: 0, 2: 0, 3: 0 };
+    if (!BACA_LEVELS.some((L) => L.key === level)) level = 1;
+    const idx = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let kIdx = store.get('jhc-baca-kalimat', 0);
+    let ngTold = false; // penjelasan bunyi "ng" sekali tiap level ng dipilih
     let stop = () => {};
 
     setTabs(
-      [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' }],
+      [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' },
+        { key: 'kalimat', label: 'Kalimat', e: '📝' }],
       tab,
       (k) => { tab = k; clearTimers(); render(); }
     );
@@ -846,6 +885,7 @@
         b.innerHTML = `<b>${L.label}</b> <small>${L.sample}</small>`;
         NAV.makeTapButton(b, () => {
           level = L.key;
+          if (level === 4) ngTold = false;
           store.set('jhc-baca-level', level);
           clearTimers();
           render();
@@ -869,7 +909,8 @@
       let next = 0;
       word.w.forEach((sy, i) => {
         if (i) row.appendChild(el('span', 'syl-dash', '-'));
-        const t = el('button', `syl c${i % 3}` + (i === 0 ? ' next' : ''), sy);
+        const t = el('button', `syl c${i % 3}` + (i === 0 ? ' next' : ''));
+        t.innerHTML = ngHTML(sy);
         t.type = 'button';
         NAV.makeTapButton(t, () => {
           AUDIO.speakClip(`suku-${sy}`, `${sy}.`);
@@ -884,7 +925,7 @@
         row.appendChild(t);
       });
       function done() {
-        joined.textContent = word.id;
+        joined.innerHTML = ngHTML(word.id);
         pic.textContent = word.e;
         pic.classList.remove('hidden-pic');
         hint.textContent = '';
@@ -907,7 +948,65 @@
       actions.append(help, nextBtn);
       card.append(pic, row, joined);
       body.append(card, hint, actions);
-      later(() => AUDIO.speakClip('baca-ayo', 'Ayo baca! Sentuh suku katanya.'), 250);
+      if (level === 4 && !ngTold) {
+        ngTold = true;
+        later(() => AUDIO.speakClipSeq([
+          { clip: 'baca-ng', text: 'Ingat ya, en dan ge dibaca bersama. Seperti pada bunga, dan pisang.' },
+          { clip: 'baca-ayo', text: 'Ayo baca! Sentuh suku katanya.' }]), 250);
+      } else later(() => AUDIO.speakClip('baca-ayo', 'Ayo baca! Sentuh suku katanya.'), 250);
+      return () => {};
+    }
+
+    /* --- Kalimat: sentuh kata satu per satu, lalu dengar kalimatnya --- */
+    function kalimat() {
+      const k = KALIMAT[kIdx % KALIMAT.length];
+      body.innerHTML = '';
+      const card = el('div', 'baca-card');
+      const pic = el('div', 'baca-pic hidden-pic', k.e);
+      const row = el('div', 'kal-row');
+      const hint = el('p', 'hint', 'Sentuh katanya satu per satu 👆');
+      const sayAll = () => AUDIO.speakClipSeq([{ clip: `kalimat-${k.id}`, text: k.text }]);
+      let next = 0;
+      k.w.forEach((wd, i) => {
+        const id = wordId(wd);
+        const t = el('button', 'kal-word' + (i === 0 ? ' next' : ''));
+        t.type = 'button';
+        t.innerHTML = ngHTML(wd);
+        NAV.makeTapButton(t, () => {
+          AUDIO.speakClip(`kata-${id}`, `${id}.`);
+          if (i !== next) return; // urut dari kiri ke kanan
+          t.classList.remove('next');
+          t.classList.add('heard');
+          next++;
+          const nt = row.querySelectorAll('.kal-word')[next];
+          if (nt) nt.classList.add('next');
+          else later(done, 800);
+        });
+        row.appendChild(t);
+      });
+      function done() {
+        pic.classList.remove('hidden-pic');
+        hint.textContent = '';
+        AUDIO.success();
+        addStar('baca');
+        celebrate(false);
+        later(sayAll, 300);
+        nextBtn.hidden = false;
+      }
+      const actions = el('div', 'baca-actions');
+      const help = el('button', 'kid-btn');
+      help.type = 'button';
+      help.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Bantu Aku</span>';
+      NAV.makeTapButton(help, sayAll);
+      const nextBtn = el('button', 'kid-btn next');
+      nextBtn.type = 'button';
+      nextBtn.innerHTML = '<span>Kalimat Berikutnya</span><span class="ico" aria-hidden="true">▶</span>';
+      nextBtn.hidden = true;
+      NAV.makeTapButton(nextBtn, () => { kIdx++; store.set('jhc-baca-kalimat', kIdx); kalimat(); });
+      actions.append(help, nextBtn);
+      card.append(pic, row);
+      body.append(card, hint, actions);
+      later(() => AUDIO.speakClip('baca-kalimat', 'Ayo baca kalimat! Sentuh katanya satu per satu.'), 250);
       return () => {};
     }
 
@@ -948,13 +1047,14 @@
         const bank = el('div', 'syl-bank');
         let next = 0;
         shuffle(tiles).forEach((sy) => {
-          const t = el('button', 'syl tile', sy);
+          const t = el('button', 'syl tile');
+          t.innerHTML = ngHTML(sy);
           t.type = 'button';
           NAV.makeTapButton(t, () => {
             if (locked || t.classList.contains('used')) return;
             if (sy === word.w[next]) {
               AUDIO.speakClip(`suku-${sy}`, `${sy}.`);
-              slotEls[next].textContent = sy;
+              slotEls[next].innerHTML = ngHTML(sy);
               slotEls[next].classList.add('filled', `c${next % 3}`);
               t.classList.add('used');
               next++;
@@ -1002,7 +1102,7 @@
 
     function render() {
       stop();
-      stop = tab === 'eja' ? eja() : tab === 'susun' ? susun() : pilih();
+      stop = tab === 'eja' ? eja() : tab === 'susun' ? susun() : tab === 'kalimat' ? kalimat() : pilih();
     }
     render();
     return () => stop();
@@ -1171,7 +1271,118 @@
     return () => { q = null; };
   }
 
+  /* =====================================================================
+   * Kegiatan: MEWARNAI (pilih warna, sentuh bagian gambar)
+   * ===================================================================== */
+  function startWarna(body) {
+    const { PICTURES, COLORS } = window.JHC_COLORING;
+    const saved = store.get('jhc-warna', {});
+    let picKey = store.get('jhc-warna-pic', PICTURES[0].key);
+    if (!PICTURES.some((p) => p.key === picKey)) picKey = PICTURES[0].key;
+    let color = COLORS[0];
+    let changed = false;
+    const svgOf = (p) => `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${p.svg}</svg>`;
+    const paint = (svg, fills) => svg.querySelectorAll('.r').forEach((r, i) => { r.style.fill = (fills && fills[i]) || ''; });
+    const picOf = (k) => PICTURES.find((p) => p.key === k);
+    const sayPic = (p) => ({ clip: `warna-g-${p.key}`, text: `Ayo warnai ${p.name}!` });
+
+    body.innerHTML = '';
+    const thumbs = el('div', 'warna-thumbs');
+    const wrap = el('div', 'warna-wrap');
+    const stage = el('div', 'warna-stage');
+    const side = el('div', 'warna-side');
+    const palette = el('div', 'warna-palette');
+    const actions = el('div', 'warna-actions');
+    side.append(palette, actions);
+    wrap.append(stage, side);
+    body.append(thumbs, wrap);
+
+    const thumbEls = {};
+    PICTURES.forEach((p) => {
+      const b = el('button', 'warna-thumb');
+      b.type = 'button';
+      b.setAttribute('aria-label', p.name);
+      b.innerHTML = svgOf(p);
+      paint(b.querySelector('svg'), saved[p.key]);
+      NAV.makeTapButton(b, () => { if (p.key !== picKey) { load(p.key); AUDIO.speakClipSeq([sayPic(p)]); } });
+      thumbs.appendChild(b);
+      thumbEls[p.key] = b;
+    });
+
+    COLORS.forEach((c) => {
+      const b = el('button', 'warna-color' + (c === color ? ' active' : ''), c[0] === 'putih' ? '🧽' : '');
+      b.type = 'button';
+      b.style.setProperty('--c', c[2]);
+      b.setAttribute('aria-label', c[1]);
+      NAV.makeTapButton(b, () => {
+        color = c;
+        palette.querySelectorAll('.warna-color').forEach((x) => x.classList.toggle('active', x === b));
+        AUDIO.speakClip(`warna-c-${c[0]}`, `${c[1]}.`);
+      });
+      palette.appendChild(b);
+    });
+
+    const clearBtn = el('button', 'kid-btn clear', '🗑️ Ulang');
+    const doneBtn = el('button', 'kid-btn next', '✅ Selesai');
+    actions.append(clearBtn, doneBtn);
+
+    function regions() { return [...stage.querySelectorAll('svg .r')]; }
+    function save() {
+      store.set('jhc-warna', saved);
+      paint(thumbEls[picKey].querySelector('svg'), saved[picKey]);
+    }
+
+    function load(key) {
+      picKey = key;
+      store.set('jhc-warna-pic', key);
+      changed = false;
+      stage.innerHTML = svgOf(picOf(key));
+      const svg = stage.querySelector('svg');
+      paint(svg, saved[key]);
+      Object.entries(thumbEls).forEach(([k, b]) => b.classList.toggle('active', k === key));
+      svg.addEventListener('pointerdown', (e) => {
+        const r = e.target.closest && e.target.closest('.r');
+        if (!r) return;
+        e.preventDefault();
+        const i = regions().indexOf(r);
+        const fills = saved[key] || (saved[key] = []);
+        fills[i] = c2fill(color);
+        r.style.fill = fills[i];
+        changed = true;
+        AUDIO.pop();
+        save();
+      });
+    }
+    const c2fill = (c) => (c[0] === 'putih' ? '' : c[2]);
+
+    NAV.makeTapButton(clearBtn, () => {
+      saved[picKey] = [];
+      paint(stage.querySelector('svg'), []);
+      save();
+    });
+    NAV.makeTapButton(doneBtn, () => {
+      const rs = regions();
+      const fills = saved[picKey] || [];
+      const filled = rs.filter((_, i) => fills[i]).length;
+      if (filled >= Math.ceil(rs.length * 0.6)) {
+        AUDIO.success();
+        celebrate(true);
+        if (changed) addStar('warna');
+        changed = false;
+        AUDIO.speakClip('warna-bagus', 'Wah, gambarmu indah sekali!');
+      } else {
+        rs.forEach((r, i) => { if (!fills[i]) { r.classList.remove('hint'); void r.getBBox(); r.classList.add('hint'); } });
+        AUDIO.speakClip('warna-lagi', 'Masih ada yang putih. Ayo warnai lagi!');
+      }
+    });
+
+    load(picKey);
+    later(() => AUDIO.speakClipSeq([{ clip: 'warna-ayo', text: 'Ayo mewarnai! Pilih warna, lalu sentuh gambarnya.' }, sayPic(picOf(picKey))]), 300);
+    return () => {};
+  }
+
   const ACTIVITIES = {
+    warna: { title: 'Mewarnai', start: startWarna },
     baca: { title: 'Membaca', start: startBaca },
     hitung: { title: 'Berhitung', start: startHitung },
     benda: { title: 'Tebak Benda', start: startBenda },
@@ -1199,7 +1410,8 @@
       benda: actStars.benda || 0,
       english: actStars.english || 0,
       pola: actStars.pola || 0,
-      coding: actStars.coding || 0
+      coding: actStars.coding || 0,
+      warna: actStars.warna || 0
     };
     document.querySelectorAll('[data-stars]').forEach((s) => {
       const n = counts[s.dataset.stars] || 0;

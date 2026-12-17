@@ -884,3 +884,51 @@ body.set-patterns .letter-big { font-size: clamp(1.6rem, 5vw, 2.6rem); letter-sp
   .act-tabs { gap: 4px; }
   .tab { font-size: 0.82rem; padding: 5px 9px; }
 }
+
+/* ---------- Membaca: tanda bunyi "ng" & kalimat ---------- */
+.ng { color: #ae3ec9; text-decoration: underline 4px #e599f7; text-underline-offset: 6px; font-weight: inherit; }
+.kal-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.kal-word {
+  font: inherit; font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 800; color: #343a40;
+  background: #fff; border: none; border-radius: 18px; padding: 6px 18px;
+  box-shadow: 0 5px 0 #dee2e6; cursor: pointer;
+}
+.kal-word:active { transform: translateY(3px); box-shadow: 0 2px 0 #dee2e6; }
+.kal-word.next { animation: pulse 1.2s infinite; background: #fff3bf; box-shadow: 0 5px 0 #fcc419; }
+.kal-word.heard { background: #d3f9d8; box-shadow: 0 5px 0 #69db7c; }
+
+/* ---------- Mewarnai ---------- */
+.c-warna { background: linear-gradient(160deg, #ffa8a8, #f76707 55%, #fab005); }
+.warna-thumbs { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 4px 4px 8px; flex-shrink: 0; }
+.warna-thumb {
+  flex: 0 0 auto; width: clamp(50px, 8vh, 68px); height: clamp(50px, 8vh, 68px);
+  border-radius: 14px; background: #fff; border: 3px solid #dee2e6; padding: 3px; cursor: pointer;
+}
+.warna-thumb.active { border-color: #f76707; box-shadow: 0 0 0 3px #ffe066; }
+.warna-thumb svg { width: 100%; height: 100%; display: block; }
+.warna-wrap { display: flex; gap: clamp(10px, 2vw, 24px); align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; }
+.warna-stage {
+  background: #fff; border-radius: 24px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1), 0 0 0 3px #f1f3f5;
+  padding: 8px; height: min(100%, 62vh); aspect-ratio: 1 / 1; max-width: 92vw;
+}
+.warna-stage svg { width: 100%; height: 100%; display: block; touch-action: none; }
+.warna-stage svg .r, .warna-thumb svg .r { fill: #fff; stroke: #222; stroke-width: 3; stroke-linejoin: round; transition: fill 0.15s; }
+.warna-stage svg .r { cursor: pointer; }
+.warna-stage svg .d, .warna-thumb svg .d { fill: none; stroke: #222; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.warna-stage svg .dot, .warna-thumb svg .dot { fill: #222; pointer-events: none; }
+.warna-stage svg .r.hint { animation: warnaHint 0.45s 4 alternate; }
+@keyframes warnaHint { to { fill: #ffe066; } }
+.warna-side { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.warna-palette { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(8px, 1.4vh, 12px); }
+.warna-color {
+  width: clamp(44px, 8vh, 60px); height: clamp(44px, 8vh, 60px); border-radius: 50%;
+  background: var(--c); border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22), 0 0 0 1px #ced4da;
+  font-size: 1.4rem; cursor: pointer; transition: transform 0.12s;
+}
+.warna-color.active { transform: scale(1.18); box-shadow: 0 0 0 4px #343a40, 0 4px 0 rgba(0, 0, 0, 0.22); }
+.warna-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+@media (orientation: portrait) {
+  .warna-wrap { flex-direction: column; }
+  .warna-stage { height: auto; width: min(92vw, 50vh); }
+  .warna-palette { grid-template-columns: repeat(5, 1fr); }
+}
