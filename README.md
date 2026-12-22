@@ -12,6 +12,7 @@ Game edukasi untuk anak usia sekitar 4 tahun, berbahasa Indonesia. Bisa dimainka
 | 🗣️ English | Kartu kosakata dan kuis bahasa Inggris |
 | 🔴🔵 Pola | Melanjutkan pola AB, AAB, ABC |
 | 🐰 Coding | Menyusun arah panah agar kelinci sampai ke wortel |
+| 🎨 Mewarnai | 22 gambar dengan contoh berwarna, 18 warna, alat Kuas, Isi, dan Hapus |
 
 ## Fitur aman untuk anak
 - Tombol penting (Beranda, Menu, Suara, Lewati, Orang Tua) harus **ditahan 1,5 detik**.

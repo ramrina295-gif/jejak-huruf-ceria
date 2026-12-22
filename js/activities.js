@@ -1553,113 +1553,447 @@
   }
 
   /* =====================================================================
-   * Kegiatan: MEWARNAI (pilih warna, sentuh bagian gambar)
+   * Kegiatan: MEWARNAI
+   *   Kuas  : usap di gambar; cat tidak keluar dari bagian yang disentuh
+   *   Isi   : satu sentuhan mengisi satu bagian
+   *   Hapus : satu sentuhan membersihkan satu bagian
+   *   Contoh: gambar berwarna untuk ditiru; bagiannya bisa disentuh untuk mengambil warna
+   * Simpanan per gambar: { f: [warna dasar], s: { bagian: [[warna, tebal, [x,y,…]]] } }
    * ===================================================================== */
   function startWarna(body) {
     const { PICTURES, COLORS } = window.JHC_COLORING;
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const SIZES = [['kecil', 8], ['sedang', 16], ['besar', 28]];
+    const TOOLS = [
+      ['kuas', '🖌️', 'Kuas', 'Pakai kuas. Usap-usap gambarnya!'],
+      ['isi', '🪣', 'Isi', 'Sentuh gambarnya, warnanya langsung penuh!'],
+      ['hapus', '🧽', 'Hapus', 'Sentuh bagian yang mau dihapus.']
+    ];
+    const GRID = 4;          // jarak titik contoh untuk mengukur luas yang sudah dicat
+    const FULL = 0.88;       // hampir penuh → sisanya terisi sendiri
+    const MAX_UNDO = 30;
+
     const saved = store.get('jhc-warna', {});
+    Object.keys(saved).forEach((k) => { // simpanan versi lama: daftar warna saja
+      if (Array.isArray(saved[k])) saved[k] = { f: saved[k], s: {} };
+    });
     let picKey = store.get('jhc-warna-pic', PICTURES[0].key);
     if (!PICTURES.some((p) => p.key === picKey)) picKey = PICTURES[0].key;
+    let tool = store.get('jhc-warna-alat', 'kuas');
+    if (!TOOLS.some((t) => t[0] === tool)) tool = 'kuas';
+    let size = store.get('jhc-warna-tebal', 16);
+    if (!SIZES.some((z) => z[1] === size)) size = 16;
     let color = COLORS[0];
     let changed = false;
-    const svgOf = (p) => `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${p.svg}</svg>`;
-    const paint = (svg, fills) => svg.querySelectorAll('.r').forEach((r, i) => { r.style.fill = (fills && fills[i]) || ''; });
-    const picOf = (k) => PICTURES.find((p) => p.key === k);
-    const sayPic = (p) => ({ clip: `warna-g-${p.key}`, text: `Ayo warnai ${p.name}!` });
+    let undo = [];
 
+    const picOf = (k) => PICTURES.find((p) => p.key === k);
+    const colorOf = (k) => COLORS.find((c) => c[0] === k);
+    const exampleOf = (p) => p.contoh.split(' ').map(colorOf);
+    const dataOf = (k) => saved[k] || (saved[k] = { f: [], s: {} });
+    const svgOf = (p) => `<svg viewBox="0 0 200 200" xmlns="${SVGNS}" aria-hidden="true">${p.svg}</svg>`;
+    const sayPic = (p) => ({ clip: `warna-g-${p.key}`, text: `Ayo warnai ${p.name}!` });
+    const sayColor = (c) => AUDIO.speakClip(`warna-c-${c[0]}`, `${c[1]}.`);
+
+    /* ---------- Menggambar SVG ---------- */
+    const pathOf = (pts) => {
+      let d = `M${pts[0]} ${pts[1]}`;
+      if (pts.length === 2) return `${d}h0.01`;
+      for (let i = 2; i < pts.length; i += 2) d += `L${pts[i]} ${pts[i + 1]}`;
+      return d;
+    };
+    function strokeEl(s) {
+      const p = document.createElementNS(SVGNS, 'path');
+      p.setAttribute('class', 'cat');
+      p.setAttribute('d', pathOf(s[2]));
+      p.setAttribute('stroke', s[0]);
+      p.setAttribute('stroke-width', s[1]);
+      return p;
+    }
+    /** Lapisan cat bagian ke-i, dipotong mengikuti bentuknya, tepat di bawah bagian yang lebih depan. */
+    function layerOf(svg, r, i) {
+      if (r.catLayer) return r.catLayer;
+      const id = `${svg.dataset.id}-${i}`;
+      const clip = document.createElementNS(SVGNS, 'clipPath');
+      clip.id = id;
+      const shape = r.cloneNode(false);
+      ['class', 'style'].forEach((a) => shape.removeAttribute(a));
+      clip.appendChild(shape);
+      const g = document.createElementNS(SVGNS, 'g');
+      g.setAttribute('clip-path', `url(#${id})`);
+      const line = shape.cloneNode(false);
+      line.setAttribute('class', 'garis');
+      r.after(clip, g, line);
+      r.catLayer = g;
+      return g;
+    }
+    function paint(svg, data) {
+      svg.querySelectorAll('.r').forEach((r, i) => {
+        r.style.fill = (data && data.f[i]) || '';
+        const list = (data && data.s[i]) || [];
+        if (!list.length && !r.catLayer) return;
+        layerOf(svg, r, i).replaceChildren(...list.map(strokeEl));
+      });
+    }
+    let svgCount = 0;
+    function putSvg(box, p) {
+      box.innerHTML = svgOf(p);
+      const svg = box.querySelector('svg');
+      svg.dataset.id = `cat${svgCount++}`;
+      return svg;
+    }
+
+    /* ---------- Tata letak ---------- */
     body.innerHTML = '';
+    const root = el('div', 'warna');
     const thumbs = el('div', 'warna-thumbs');
-    const wrap = el('div', 'warna-wrap');
     const stage = el('div', 'warna-stage');
-    const side = el('div', 'warna-side');
+    const canvas = el('div', 'warna-canvas');
+    const exBtn = el('button', 'warna-contoh');
+    const tools = el('div', 'warna-tools');
     const palette = el('div', 'warna-palette');
     const actions = el('div', 'warna-actions');
-    side.append(palette, actions);
-    wrap.append(stage, side);
-    body.append(thumbs, wrap);
+    stage.appendChild(canvas);
+    root.append(thumbs, exBtn, tools, stage, palette, actions);
+    body.appendChild(root);
 
     const thumbEls = {};
     PICTURES.forEach((p) => {
       const b = el('button', 'warna-thumb');
       b.type = 'button';
       b.setAttribute('aria-label', p.name);
-      b.innerHTML = svgOf(p);
-      paint(b.querySelector('svg'), saved[p.key]);
+      paint(putSvg(b, p), saved[p.key]);
       NAV.makeTapButton(b, () => { if (p.key !== picKey) { load(p.key); AUDIO.speakClipSeq([sayPic(p)]); } });
       thumbs.appendChild(b);
       thumbEls[p.key] = b;
     });
 
+    const colorEls = new Map();
     COLORS.forEach((c) => {
-      const b = el('button', 'warna-color' + (c === color ? ' active' : ''), c[0] === 'putih' ? '🧽' : '');
+      const b = el('button', 'warna-color');
       b.type = 'button';
       b.style.setProperty('--c', c[2]);
       b.setAttribute('aria-label', c[1]);
-      NAV.makeTapButton(b, () => {
-        color = c;
-        palette.querySelectorAll('.warna-color').forEach((x) => x.classList.toggle('active', x === b));
-        AUDIO.speakClip(`warna-c-${c[0]}`, `${c[1]}.`);
-      });
+      NAV.makeTapButton(b, () => { pickColor(c); sayColor(c); });
       palette.appendChild(b);
+      colorEls.set(c, b);
     });
+    function pickColor(c) {
+      color = c;
+      colorEls.forEach((b, k) => b.classList.toggle('active', k === c));
+      root.style.setProperty('--cat', c[2]);
+      if (tool === 'hapus') pickTool('kuas');
+    }
 
-    const clearBtn = el('button', 'kid-btn clear', '🗑️ Ulang');
-    const doneBtn = el('button', 'kid-btn next', '✅ Selesai');
-    actions.append(clearBtn, doneBtn);
+    const toolEls = {};
+    TOOLS.forEach(([key, ico, label, text]) => {
+      const b = el('button', 'warna-tool');
+      b.type = 'button';
+      b.append(el('span', 'ico', ico), el('span', 'txt', label));
+      NAV.makeTapButton(b, () => { pickTool(key); AUDIO.speakClip(`warna-alat-${key}`, text); });
+      tools.appendChild(b);
+      toolEls[key] = b;
+    });
+    const sizes = el('div', 'warna-sizes');
+    const sizeEls = SIZES.map(([name, w]) => {
+      const b = el('button', 'warna-size');
+      b.type = 'button';
+      b.setAttribute('aria-label', `Kuas ${name}`);
+      b.style.setProperty('--d', `${w}px`);
+      NAV.makeTapButton(b, () => { size = w; store.set('jhc-warna-tebal', w); showSize(); });
+      sizes.appendChild(b);
+      return b;
+    });
+    tools.appendChild(sizes);
+    function showSize() { sizeEls.forEach((b, i) => b.classList.toggle('active', SIZES[i][1] === size)); }
+    function pickTool(key) {
+      tool = key;
+      store.set('jhc-warna-alat', key);
+      root.dataset.alat = key;
+      Object.entries(toolEls).forEach(([k, b]) => b.classList.toggle('active', k === key));
+      hideBrush();
+    }
 
-    function regions() { return [...stage.querySelectorAll('svg .r')]; }
+    const undoBtn = el('button', 'kid-btn undo', '↩️');
+    const clearBtn = el('button', 'kid-btn clear', '🗑️');
+    const doneBtn = el('button', 'kid-btn next', '✅');
+    undoBtn.setAttribute('aria-label', 'Batalkan');
+    clearBtn.setAttribute('aria-label', 'Ulang dari awal');
+    doneBtn.append(el('span', 'txt', 'Selesai'));
+    doneBtn.setAttribute('aria-label', 'Selesai');
+    actions.append(undoBtn, clearBtn, doneBtn);
+
+    /* ---------- Kuas yang mengikuti jari ---------- */
+    const brush = el('div', 'warna-kuas');
+    brush.innerHTML = `<svg viewBox="0 0 60 60" aria-hidden="true">
+      <path d="M22 30 L30 38 L57 9 Q59 3 54 2 Q51 1 49 4 Z" fill="#e8a04c" stroke="#7a4a12" stroke-width="1.5"/>
+      <path d="M15 34 L22 28 L32 38 L26 45 Z" fill="#ced4da" stroke="#495057" stroke-width="1.5"/>
+      <path class="ujung" d="M2 58 Q2 40 15 34 L26 45 Q20 58 2 58 Z" stroke="#343a40" stroke-width="1.5"/></svg>`;
+    stage.appendChild(brush);
+    function moveBrush(e) {
+      if (tool !== 'kuas') return;
+      const b = stage.getBoundingClientRect();
+      brush.style.transform = `translate(${e.clientX - b.left}px, ${e.clientY - b.top}px)`;
+      brush.classList.add('show');
+    }
+    function hideBrush() { brush.classList.remove('show'); }
+
+    /* ---------- Mengukur bagian yang sudah dicat ---------- */
+    let svg = null;
+    let regions = [];
+    let samples = null;     // samples[i] = titik bagian ke-i yang terlihat
+    let cover = [];         // cover[i][n] = warna cat di titik ke-n
+    function buildSamples() {
+      if (samples) return;
+      samples = regions.map(() => []);
+      const inverse = regions.map((r) => {
+        const t = r.transform.baseVal.consolidate();
+        return t ? t.matrix.inverse() : null;
+      });
+      const boxes = regions.map((r) => r.getBBox());
+      const inside = (i, x, y) => {
+        let p = svg.createSVGPoint();
+        p.x = x; p.y = y;
+        if (inverse[i]) p = p.matrixTransform(inverse[i]);
+        const b = boxes[i];
+        if (p.x < b.x || p.x > b.x + b.width || p.y < b.y || p.y > b.y + b.height) return false;
+        return regions[i].isPointInFill(p);
+      };
+      for (let y = 2; y < 200; y += GRID) {
+        for (let x = 2; x < 200; x += GRID) {
+          for (let i = regions.length - 1; i >= 0; i--) {
+            if (inside(i, x, y)) { samples[i].push([x, y]); break; }
+          }
+        }
+      }
+      const data = dataOf(picKey);
+      cover = regions.map(() => []);
+      Object.entries(data.s).forEach(([i, list]) => list.forEach((s) => addCover(+i, s)));
+    }
+    function addCover(i, s) {
+      const pts = s[2];
+      const lim = (s[1] / 2) ** 2;
+      samples[i].forEach(([x, y], n) => {
+        for (let k = 0; k < pts.length; k += 2) {
+          const ax = pts[k], ay = pts[k + 1];
+          const bx = k + 2 < pts.length ? pts[k + 2] : ax, by = k + 2 < pts.length ? pts[k + 3] : ay;
+          const dx = bx - ax, dy = by - ay;
+          const len = dx * dx + dy * dy;
+          const t = len ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+          if ((x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= lim) { cover[i][n] = s[0]; return; }
+        }
+      });
+    }
+    function coverage(i) {
+      const list = dataOf(picKey).s[i];
+      if (!list || !list.length) return 0;
+      buildSamples();
+      if (!samples[i].length) return 1; // bagian sangat kecil: satu sapuan sudah cukup
+      return cover[i].filter(Boolean).length / samples[i].length;
+    }
+    /** Warna yang paling banyak terlihat di bagian ke-i. */
+    function mainColor(i) {
+      const data = dataOf(picKey);
+      const list = data.s[i] || [];
+      const base = data.f[i] || '';
+      if (!list.length) return base;
+      buildSamples();
+      if (!samples[i].length) return list[list.length - 1][0];
+      const n = {};
+      samples[i].forEach((_, k) => { const c = cover[i][k] || base; n[c] = (n[c] || 0) + 1; });
+      return Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+    }
+
+    /* ---------- Simpan & batalkan ---------- */
+    function remember() {
+      undo.push(JSON.stringify(dataOf(picKey)));
+      if (undo.length > MAX_UNDO) undo.shift();
+      undoBtn.disabled = false;
+    }
     function save() {
       store.set('jhc-warna', saved);
       paint(thumbEls[picKey].querySelector('svg'), saved[picKey]);
     }
+    function redraw() {
+      samples = null;
+      paint(svg, saved[picKey]);
+      save();
+    }
+
+    /* ---------- Menyentuh gambar ---------- */
+    let stroke = null; // { id, i, s, el } sapuan yang sedang berjalan
+    const pointOf = (e) => {
+      const p = svg.createSVGPoint();
+      p.x = e.clientX; p.y = e.clientY;
+      const q = p.matrixTransform(svg.getScreenCTM().inverse());
+      return [Math.round(q.x), Math.round(q.y)];
+    };
+    const regionAt = (e) => {
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      return t ? regions.indexOf(t) : -1;
+    };
+    function beginStroke(e) {
+      const i = regionAt(e);
+      if (i < 0) return;
+      remember();
+      const data = dataOf(picKey);
+      const s = [color[2], size, pointOf(e)];
+      (data.s[i] || (data.s[i] = [])).push(s);
+      const node = strokeEl(s);
+      layerOf(svg, regions[i], i).appendChild(node);
+      Object.assign(stroke, { i, s, el: node });
+      changed = true;
+    }
+    function endStroke() {
+      if (!stroke) return;
+      const { i, s } = stroke;
+      stroke = null;
+      if (!s) return;
+      const data = dataOf(picKey);
+      buildSamples();
+      addCover(i, s);
+      if (coverage(i) >= FULL) {
+        // Hampir penuh: isi sisanya. Satu warna saja → cukup simpan warna dasarnya.
+        const list = data.s[i];
+        if (!data.f[i] || list.every((x) => x[0] === s[0])) data.f[i] = s[0];
+        if (list.every((x) => x[0] === data.f[i])) { delete data.s[i]; cover[i] = []; }
+        paint(svg, data);
+        AUDIO.pop();
+      }
+      save();
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      if (stroke || e.button > 0) return; // satu jari saja; telapak tangan diabaikan
+      e.preventDefault();
+      moveBrush(e);
+      if (tool === 'kuas') {
+        stroke = { id: e.pointerId };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* abaikan */ }
+        beginStroke(e);
+        return;
+      }
+      const i = regionAt(e);
+      if (i < 0) return;
+      const data = dataOf(picKey);
+      const fill = tool === 'hapus' ? '' : color[2];
+      if (!data.s[i] && (data.f[i] || '') === fill) return;
+      remember();
+      data.f[i] = fill;
+      delete data.s[i];
+      changed = changed || tool === 'isi';
+      AUDIO.pop();
+      redraw();
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (stroke ? e.pointerId === stroke.id : e.pointerType === 'mouse') moveBrush(e);
+      if (!stroke || e.pointerId !== stroke.id) return;
+      if (!stroke.s) { beginStroke(e); return; } // mulai dari luar gambar
+      const [x, y] = pointOf(e);
+      const pts = stroke.s[2];
+      if (Math.hypot(x - pts[pts.length - 2], y - pts[pts.length - 1]) < 2) return;
+      pts.push(x, y);
+      stroke.el.setAttribute('d', pathOf(pts));
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => canvas.addEventListener(t, (e) => {
+      if (!stroke || e.pointerId !== stroke.id) return;
+      if (e.pointerType !== 'mouse') hideBrush();
+      endStroke();
+    }));
+    canvas.addEventListener('pointerleave', () => { if (!stroke) hideBrush(); });
+
+    /* ---------- Contoh ---------- */
+    const big = el('div', 'warna-besar');
+    big.hidden = true;
+    stage.appendChild(big);
+    function fillExample(box, p) {
+      const s = putSvg(box, p);
+      const ex = exampleOf(p);
+      s.querySelectorAll('.r').forEach((r, i) => { r.style.fill = ex[i][2]; });
+    }
+    NAV.makeTapButton(exBtn, () => {
+      if (!big.hidden) { big.hidden = true; return; }
+      big.hidden = false;
+      AUDIO.speakClip('warna-lihat', 'Ini contohnya. Sentuh warnanya untuk meniru.');
+    });
+    big.addEventListener('click', (e) => {
+      const i = [...big.querySelectorAll('.r')].indexOf(e.target);
+      big.hidden = true;
+      if (i < 0) return;
+      const c = exampleOf(picOf(picKey))[i];
+      AUDIO.pop();
+      pickColor(c);
+      sayColor(c);
+    });
 
     function load(key) {
+      endStroke();
       picKey = key;
       store.set('jhc-warna-pic', key);
       changed = false;
-      stage.innerHTML = svgOf(picOf(key));
-      const svg = stage.querySelector('svg');
+      undo = [];
+      undoBtn.disabled = true;
+      samples = null;
+      const p = picOf(key);
+      svg = putSvg(canvas, p);
+      regions = [...svg.querySelectorAll('.r')];
       paint(svg, saved[key]);
+      fillExample(exBtn, p);
+      exBtn.appendChild(el('span', 'txt', '👀 Contoh'));
+      exBtn.setAttribute('aria-label', `Contoh ${p.name}`);
+      fillExample(big, p);
+      big.appendChild(el('span', 'txt', '👆 Sentuh warnanya'));
+      big.hidden = true;
       Object.entries(thumbEls).forEach(([k, b]) => b.classList.toggle('active', k === key));
-      svg.addEventListener('pointerdown', (e) => {
-        const r = e.target.closest && e.target.closest('.r');
-        if (!r) return;
-        e.preventDefault();
-        const i = regions().indexOf(r);
-        const fills = saved[key] || (saved[key] = []);
-        fills[i] = c2fill(color);
-        r.style.fill = fills[i];
-        changed = true;
-        AUDIO.pop();
-        save();
+      const t = thumbEls[key];
+      thumbs.scrollTo({
+        left: t.offsetLeft - (thumbs.clientWidth - t.offsetWidth) / 2,
+        top: t.offsetTop - (thumbs.clientHeight - t.offsetHeight) / 2
       });
     }
-    const c2fill = (c) => (c[0] === 'putih' ? '' : c[2]);
 
+    NAV.makeTapButton(undoBtn, () => {
+      if (!undo.length) return;
+      saved[picKey] = JSON.parse(undo.pop());
+      undoBtn.disabled = !undo.length;
+      redraw();
+    });
     NAV.makeTapButton(clearBtn, () => {
-      saved[picKey] = [];
-      paint(stage.querySelector('svg'), []);
-      save();
+      const d = dataOf(picKey);
+      if (!d.f.some(Boolean) && !Object.keys(d.s).length) return;
+      remember();
+      saved[picKey] = { f: [], s: {} };
+      redraw();
     });
     NAV.makeTapButton(doneBtn, () => {
-      const rs = regions();
-      const fills = saved[picKey] || [];
-      const filled = rs.filter((_, i) => fills[i]).length;
-      if (filled >= Math.ceil(rs.length * 0.6)) {
+      big.hidden = true;
+      const ex = exampleOf(picOf(picKey));
+      const data = dataOf(picKey);
+      const done = regions.map((_, i) => !!data.f[i] || coverage(i) >= 0.5);
+      // bagian putih pada contoh boleh dibiarkan kosong
+      const need = regions.map((_, i) => i).filter((i) => ex[i][0] !== 'putih');
+      if (need.filter((i) => done[i]).length >= Math.ceil(need.length * 0.6)) {
+        const same = need.filter((i) => mainColor(i) === ex[i][2]).length >= need.length * 0.9;
         AUDIO.success();
         celebrate(true);
         if (changed) addStar('warna');
         changed = false;
-        AUDIO.speakClip('warna-bagus', 'Wah, gambarmu indah sekali!');
+        if (same) AUDIO.speakClip('warna-sama', 'Hebat! Warnanya sama seperti contohnya!');
+        else AUDIO.speakClip('warna-bagus', 'Wah, gambarmu indah sekali!');
       } else {
-        rs.forEach((r, i) => { if (!fills[i]) { r.classList.remove('hint'); void r.getBBox(); r.classList.add('hint'); } });
+        need.filter((i) => !done[i]).forEach((i) => {
+          const r = regions[i];
+          r.classList.remove('hint'); void r.getBBox(); r.classList.add('hint');
+        });
         AUDIO.speakClip('warna-lagi', 'Masih ada yang putih. Ayo warnai lagi!');
       }
     });
 
+    showSize();
+    pickTool(tool);
+    pickColor(color);
     load(picKey);
-    later(() => AUDIO.speakClipSeq([{ clip: 'warna-ayo', text: 'Ayo mewarnai! Pilih warna, lalu sentuh gambarnya.' }, sayPic(picOf(picKey))]), 300);
-    return () => {};
+    later(() => AUDIO.speakClipSeq([{ clip: 'warna-mulai', text: 'Ayo mewarnai! Lihat contohnya, lalu warnai gambarnya.' }, sayPic(picOf(picKey))]), 300);
+    return () => { endStroke(); };
   }
 
   const ACTIVITIES = {
@@ -1744,6 +2078,7 @@
       ['🧸 Benda', `⭐ ${counts.benda} jawaban benar`],
       ['🗣️ English', `⭐ ${counts.english}`],
       ['🔴 Pola', `⭐ ${counts.pola} pola benar`],
+      ['🎨 Mewarnai', `⭐ ${counts.warna} gambar selesai`],
       ['🐰 Coding', `Level ${Math.min(codingLevel + 1, LEVELS.length)} dari ${LEVELS.length} terbuka`]
     ];
     rows.forEach(([a, b]) => {
