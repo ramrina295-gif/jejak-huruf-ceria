@@ -817,26 +817,100 @@
     }
   ];
 
-  /** Kalimat pendek untuk tab Kalimat (banyak kata dengan bunyi "ng"). */
-  const KALIMAT = [
-    { w: ['Ini', 'bunga.'], e: '🌸' },
-    { w: ['Kucing', 'makan', 'ikan.'], e: '🐱🐟' },
-    { w: ['Bunga', 'itu', 'kuning.'], e: '🌼' },
-    { w: ['Adik', 'makan', 'pisang.'], e: '👧🍌' },
-    { w: ['Burung', 'terbang', 'tinggi.'], e: '🐦☁️' },
-    { w: ['Ibu', 'bawa', 'payung.'], e: '👩☂️' },
-    { w: ['Ada', 'bintang', 'di', 'langit.'], e: '⭐🌙' },
-    { w: ['Singa', 'sedang', 'tidur.'], e: '🦁😴' },
-    { w: ['Ayah', 'makan', 'jagung.'], e: '👨🌽' },
-    { w: ['Kakak', 'cuci', 'tangan.'], e: '🧒🙌' },
-    { w: ['Monyet', 'suka', 'mangga.'], e: '🐒🥭' },
-    { w: ['Angsa', 'berenang', 'di', 'kolam.'], e: '🦢💧' }
+  /** Kalimat pendek untuk tab Kalimat, dikelompokkan menurut bunyi yang dilatih.
+   * re = bagian kata yang diberi warna (agar anak melihat huruf yang dibaca bersama). */
+  const KAL_GROUPS = [
+    { key: 'ng', label: 'ng', re: /ng/gi, list: [
+      { w: ['Ini', 'bunga.'], e: '🌸' },
+      { w: ['Kucing', 'makan', 'ikan.'], e: '🐱🐟' },
+      { w: ['Bunga', 'itu', 'kuning.'], e: '🌼' },
+      { w: ['Adik', 'makan', 'pisang.'], e: '👧🍌' },
+      { w: ['Burung', 'terbang', 'tinggi.'], e: '🐦☁️' },
+      { w: ['Ibu', 'bawa', 'payung.'], e: '👩☂️' },
+      { w: ['Ada', 'bintang', 'di', 'langit.'], e: '⭐🌙' },
+      { w: ['Singa', 'sedang', 'tidur.'], e: '🦁😴' },
+      { w: ['Ayah', 'makan', 'jagung.'], e: '👨🌽' },
+      { w: ['Kakak', 'cuci', 'tangan.'], e: '🧒🙌' },
+      { w: ['Monyet', 'suka', 'mangga.'], e: '🐒🥭' },
+      { w: ['Angsa', 'berenang', 'di', 'kolam.'], e: '🦢💧' }
+    ] },
+    { key: 'nya', label: 'nya', re: /ny/gi, list: [
+      { w: ['Bajunya', 'merah.'], e: '👕❤️' },
+      { w: ['Kucingnya', 'lucu.'], e: '🐱😺' },
+      { w: ['Ayo', 'bernyanyi.'], e: '🎤🎵' },
+      { w: ['Nyamuk', 'terbang.'], e: '🦟' },
+      { w: ['Topinya', 'biru.'], e: '🧢💙' },
+      { w: ['Bonekanya', 'cantik.'], e: '🧸✨' },
+      { w: ['Lilinnya', 'menyala.'], e: '🕯️🔥' }
+    ] },
+    { key: 'ua', label: 'ua', re: /ua/gi, list: [
+      { w: ['Ada', 'dua', 'apel.'], e: '🍎🍎' },
+      { w: ['Buaya', 'di', 'sungai.'], e: '🐊🌊' },
+      { w: ['Kakek', 'sudah', 'tua.'], e: '👴' },
+      { w: ['Ayah', 'kuat', 'sekali.'], e: '👨💪' },
+      { w: ['Adik', 'makan', 'buah.'], e: '👧🍇' },
+      { w: ['Semua', 'senang.'], e: '😊😊' },
+      { w: ['Ibu', 'punya', 'uang.'], e: '👩💰' }
+    ] },
+    { key: 'ik', label: 'ik', re: /ik(?=[^a-z]*$)/gi, list: [
+      { w: ['Adik', 'naik', 'sepeda.'], e: '👧🚲' },
+      { w: ['Itik', 'berenang.'], e: '🦆💧' },
+      { w: ['Kakak', 'anak', 'baik.'], e: '🧒💛' },
+      { w: ['Batik', 'itu', 'cantik.'], e: '👘✨' },
+      { w: ['Tarik', 'talinya!'], e: '🪢' },
+      { w: ['Ibu', 'petik', 'bunga.'], e: '👩🌸' }
+    ] },
+    { key: 'aiau', label: 'ai · au', re: /a[iu](?=[^a-z]*$)/gi, list: [
+      { w: ['Kami', 'ke', 'pantai.'], e: '🏖️' },
+      { w: ['Kerbau', 'makan', 'rumput.'], e: '🐃🌿' },
+      { w: ['Daun', 'warna', 'hijau.'], e: '🍃💚' },
+      { w: ['Ada', 'pulau', 'kecil.'], e: '🏝️' },
+      { w: ['Harimau', 'mengaum.'], e: '🐯' },
+      { w: ['Adik', 'pakai', 'topi.'], e: '👧👒' }
+    ] }
+  ];
+  const KALIMAT = KAL_GROUPS.flatMap((g) => g.list);
+
+  /** Cerita pendek: tiap halaman satu kalimat + gambar. Rekaman cerita-<key>-<n>. */
+  const CERITA = [
+    { key: 'belang', title: 'Kucing Belang', e: '🐱', pages: [
+      { t: 'Ini Belang, kucing kecil.', e: '🐱' },
+      { t: 'Belang suka main bola.', e: '🐱⚽' },
+      { t: 'Bolanya jatuh ke kolam.', e: '⚽💧' },
+      { t: 'Adik menolong Belang.', e: '👧🤲🐱' },
+      { t: 'Belang senang sekali!', e: '😺💛' }
+    ] },
+    { key: 'burung', title: 'Burung Kecil', e: '🐦', pages: [
+      { t: 'Ada burung di pohon.', e: '🌳🐦' },
+      { t: 'Burung itu bernyanyi.', e: '🐦🎵' },
+      { t: 'Ia terbang ke langit.', e: '🐦☁️' },
+      { t: 'Langit biru dan terang.', e: '☀️💙' },
+      { t: 'Burung pulang ke sarang.', e: '🐦🪺' }
+    ] },
+    { key: 'pantai', title: 'Ke Pantai', e: '🏖️', pages: [
+      { t: 'Hari ini kami ke pantai.', e: '👨👩👧🏖️' },
+      { t: 'Ombaknya besar.', e: '🌊' },
+      { t: 'Adik main pasir.', e: '👧🏰' },
+      { t: 'Ayah cari kerang.', e: '👨🐚' },
+      { t: 'Kami pulang dengan gembira.', e: '🚗😊' }
+    ] },
+    { key: 'mangga', title: 'Dua Buah Mangga', e: '🥭', pages: [
+      { t: 'Ada dua buah mangga.', e: '🥭🥭' },
+      { t: 'Satu untuk Kakak.', e: '🧒🥭' },
+      { t: 'Satu untuk Adik.', e: '👧🥭' },
+      { t: 'Mangganya manis sekali.', e: '😋🥭' },
+      { t: 'Ayo kita berbagi!', e: '🧒🤝👧' }
+    ] }
   ];
   const wordId = (w) => w.toLowerCase().replace(/[^a-z]/g, '');
   KALIMAT.forEach((k) => { k.id = k.w.map(wordId).join('-'); k.text = k.w.join(' '); });
 
   /** Tandai "ng" agar anak melihat n dan g dibaca bersama. */
-  const ngHTML = (t) => String(t).replace(/ng/gi, (m) => `<b class="ng">${m}</b>`);
+  const ngHTML = (t) => markHTML(t, /ng/gi);
+  /** Beri warna pada bagian kata yang cocok dengan pola (mis. ng, ny, ua). */
+  function markHTML(t, re) { return String(t).replace(re, (m) => `<b class="ng">${m}</b>`); }
+  /** Cerita: tandai ng dan ny (dua huruf, satu bunyi). */
+  const storyHTML = (t) => markHTML(t, /ng|ny/gi);
   BACA_LEVELS.forEach((L) => L.words.forEach((x) => { x.id = x.w.join(''); x.level = L.key; }));
 
   /* Metode fonik: kata dipecah jadi bunyi huruf (b-o / l-a), digabung jadi suku kata, lalu kata.
@@ -870,7 +944,14 @@
     let level = store.get('jhc-baca-level', 1);
     if (!BACA_LEVELS.some((L) => L.key === level)) level = 1;
     const idx = { 1: 0, 2: 0, 3: 0, 4: 0 };
-    let kIdx = store.get('jhc-baca-kalimat', 0);
+    let kGroup = store.get('jhc-baca-kalgrp', 'ng');
+    if (!KAL_GROUPS.some((g) => g.key === kGroup)) kGroup = 'ng';
+    const kIdx = {};
+    KAL_GROUPS.forEach((g) => { kIdx[g.key] = store.get(g.key === 'ng' ? 'jhc-baca-kalimat' : `jhc-baca-kal-${g.key}`, 0); });
+    let kalTold = false;
+    let ceritaTold = false;
+    let story = null; // cerita yang sedang dibaca
+    let page = 0;
     let fIdx = store.get('jhc-baca-fonik', 0);
     let fonikTold = false;
     let gabungTold = false; // "Bunyinya digabung!" sekali saja
@@ -879,9 +960,9 @@
 
     setTabs(
       [{ key: 'eja', label: 'Baca', e: '🔤' }, { key: 'fonik', label: 'Fonik', e: '🔊' }, { key: 'susun', label: 'Susun', e: '🧩' }, { key: 'pilih', label: 'Tebak', e: '🖼️' },
-        { key: 'kalimat', label: 'Kalimat', e: '📝' }],
+        { key: 'kalimat', label: 'Kalimat', e: '📝' }, { key: 'cerita', label: 'Cerita', e: '📚' }],
       tab,
-      (k) => { tab = k; clearTimers(); render(); }
+      (k) => { tab = k; story = null; clearTimers(); render(); }
     );
 
     const words = () => BACA_LEVELS[level - 1].words;
@@ -1047,8 +1128,25 @@
 
     /* --- Kalimat: sentuh kata satu per satu, lalu dengar kalimatnya --- */
     function kalimat() {
-      const k = KALIMAT[kIdx % KALIMAT.length];
+      const G = KAL_GROUPS.find((g) => g.key === kGroup);
+      const k = G.list[kIdx[G.key] % G.list.length];
+      const mark = (t) => markHTML(t, G.re);
       body.innerHTML = '';
+      const bar = el('div', 'chips baca-levels');
+      KAL_GROUPS.forEach((g) => {
+        const b = el('button', g.key === kGroup ? 'active' : '');
+        b.type = 'button';
+        b.innerHTML = `<b>${g.label}</b>`;
+        NAV.makeTapButton(b, () => {
+          if (g.key === kGroup) return;
+          kGroup = g.key;
+          store.set('jhc-baca-kalgrp', kGroup);
+          clearTimers();
+          kalimat();
+        });
+        bar.appendChild(b);
+      });
+      body.appendChild(bar);
       const card = el('div', 'baca-card');
       const pic = el('div', 'baca-pic hidden-pic', k.e);
       const row = el('div', 'kal-row');
@@ -1059,7 +1157,7 @@
         const id = wordId(wd);
         const t = el('button', 'kal-word' + (i === 0 ? ' next' : ''));
         t.type = 'button';
-        t.innerHTML = ngHTML(wd);
+        t.innerHTML = mark(wd);
         NAV.makeTapButton(t, () => {
           AUDIO.speakClip(`kata-${id}`, `${id}.`);
           if (i !== next) return; // urut dari kiri ke kanan
@@ -1090,11 +1188,106 @@
       nextBtn.type = 'button';
       nextBtn.innerHTML = '<span>Kalimat Berikutnya</span><span class="ico" aria-hidden="true">▶</span>';
       nextBtn.hidden = true;
-      NAV.makeTapButton(nextBtn, () => { kIdx++; store.set('jhc-baca-kalimat', kIdx); kalimat(); });
+      NAV.makeTapButton(nextBtn, () => {
+        kIdx[G.key]++;
+        store.set(G.key === 'ng' ? 'jhc-baca-kalimat' : `jhc-baca-kal-${G.key}`, kIdx[G.key]);
+        kalimat();
+      });
       actions.append(help, nextBtn);
       card.append(pic, row);
       body.append(card, hint, actions);
-      later(() => AUDIO.speakClip('baca-kalimat', 'Ayo baca kalimat! Sentuh katanya satu per satu.'), 250);
+      if (!kalTold) {
+        kalTold = true;
+        later(() => AUDIO.speakClipSeq([
+          { clip: 'baca-kalimat', text: 'Ayo baca kalimat! Sentuh katanya satu per satu.' },
+          { clip: 'baca-kal-pilih', text: 'Pilih bunyinya, lalu baca kalimatnya.' }
+        ]), 250);
+      }
+      return () => {};
+    }
+
+    /* --- Cerita: pilih cerita, baca halaman demi halaman --- */
+    function cerita() {
+      body.innerHTML = '';
+      if (!story) {
+        const grid = el('div', 'cerita-list');
+        CERITA.forEach((c) => {
+          const b = el('button', 'cerita-cover');
+          b.type = 'button';
+          b.innerHTML = `<span class="cerita-cover-pic" aria-hidden="true">${c.e}</span><b>${storyHTML(c.title)}</b>`;
+          NAV.makeTapButton(b, () => {
+            story = c;
+            page = 0;
+            clearTimers();
+            cerita();
+            AUDIO.speakClipSeq([
+              { clip: `cerita-${c.key}-judul`, text: `${c.title}.` },
+              { clip: `cerita-${c.key}-1`, text: c.pages[0].t }
+            ]);
+          });
+          grid.appendChild(b);
+        });
+        body.appendChild(grid);
+        if (!ceritaTold) {
+          ceritaTold = true;
+          later(() => AUDIO.speakClip('baca-cerita', 'Ayo baca cerita! Pilih ceritanya.'), 250);
+        }
+        return () => {};
+      }
+      const c = story;
+      const pg = c.pages[page];
+      const sayPage = () => AUDIO.speakClip(`cerita-${c.key}-${page + 1}`, pg.t);
+      const head = el('div', 'cerita-head');
+      head.innerHTML = `<b>${storyHTML(c.title)}</b><span class="cerita-dots">${c.pages.map((_, i) => `<i class="${i === page ? 'on' : i < page ? 'seen' : ''}"></i>`).join('')}</span>`;
+      const card = el('div', 'baca-card cerita-page');
+      const pic = el('div', 'baca-pic', pg.e);
+      const row = el('div', 'kal-row');
+      pg.t.split(' ').forEach((wd) => {
+        const id = wordId(wd);
+        const t = el('button', 'kal-word');
+        t.type = 'button';
+        t.innerHTML = storyHTML(wd);
+        NAV.makeTapButton(t, () => {
+          AUDIO.speakClip(`kata-${id}`, `${id}.`);
+          t.classList.add('heard');
+        });
+        row.appendChild(t);
+      });
+      card.append(pic, row);
+      const hint = el('p', 'hint', 'Sentuh kata untuk mendengar, atau dengarkan ceritanya 🔈');
+      const actions = el('div', 'baca-actions');
+      const prev = el('button', 'kid-btn');
+      prev.type = 'button';
+      prev.innerHTML = '<span class="ico" aria-hidden="true">◀</span><span>Kembali</span>';
+      NAV.makeTapButton(prev, () => {
+        clearTimers();
+        if (page > 0) { page--; cerita(); sayPageAt(); } else { story = null; cerita(); }
+      });
+      const listen = el('button', 'kid-btn');
+      listen.type = 'button';
+      listen.innerHTML = '<span class="ico" aria-hidden="true">🔈</span><span>Dengarkan</span>';
+      NAV.makeTapButton(listen, sayPage);
+      const nextBtn = el('button', 'kid-btn next');
+      nextBtn.type = 'button';
+      const last = page === c.pages.length - 1;
+      nextBtn.innerHTML = last ? '<span>Selesai</span><span class="ico" aria-hidden="true">⭐</span>'
+        : '<span>Lanjut</span><span class="ico" aria-hidden="true">▶</span>';
+      NAV.makeTapButton(nextBtn, () => {
+        clearTimers();
+        if (!last) { page++; cerita(); sayPageAt(); return; }
+        AUDIO.success();
+        addStar('baca');
+        celebrate(true);
+        later(() => AUDIO.speakClip('cerita-tamat', 'Tamat! Ceritanya bagus, ya?'), 300);
+        story = null;
+        later(cerita, 2600);
+      });
+      function sayPageAt() {
+        const p = story.pages[page];
+        AUDIO.speakClip(`cerita-${story.key}-${page + 1}`, p.t);
+      }
+      actions.append(prev, listen, nextBtn);
+      body.append(head, card, hint, actions);
       return () => {};
     }
 
@@ -1190,7 +1383,7 @@
 
     function render() {
       stop();
-      stop = tab === 'eja' ? eja() : tab === 'fonik' ? fonik() : tab === 'susun' ? susun() : tab === 'kalimat' ? kalimat() : pilih();
+      stop = tab === 'eja' ? eja() : tab === 'fonik' ? fonik() : tab === 'susun' ? susun() : tab === 'kalimat' ? kalimat() : tab === 'cerita' ? cerita() : pilih();
     }
     render();
     return () => stop();
