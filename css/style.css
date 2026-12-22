@@ -915,38 +915,115 @@ body.set-patterns .letter-big { font-size: clamp(1.6rem, 5vw, 2.6rem); letter-sp
 
 /* ---------- Mewarnai ---------- */
 .c-warna { background: linear-gradient(160deg, #ffa8a8, #f76707 55%, #fab005); }
-.warna-thumbs { display: flex; gap: 8px; overflow-x: auto; max-width: 100%; padding: 4px 4px 8px; flex-shrink: 0; }
+.activity[data-act="warna"] .act-body { padding: clamp(8px, 1.6vw, 18px); justify-content: flex-start; }
+.warna {
+  --cat: #fa5252;
+  flex: 1; min-height: 0; width: 100%; display: grid; gap: clamp(6px, 1.4vh, 14px) clamp(8px, 1.6vw, 22px);
+  justify-content: center; align-items: center; justify-items: center;
+  grid-template: "thumbs thumbs thumbs" auto "contoh stage palette" minmax(0, 1fr) "tools stage actions" auto / 190px minmax(0, min(100%, 66vh)) 190px;
+}
+.warna svg { width: 100%; height: 100%; display: block; }
+.warna svg .r { fill: #fff; }
+.warna svg .r, .warna svg .garis { stroke: #222; stroke-width: 3; stroke-linejoin: round; }
+.warna svg .d { fill: none; stroke: #222; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.warna svg .dot { fill: #222; pointer-events: none; }
+.warna svg .cat { fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.warna svg .garis { fill: none; pointer-events: none; }
+
+.warna-thumbs { grid-area: thumbs; position: relative; display: flex; gap: 8px; overflow: auto; max-width: 100%; padding: 4px 4px 8px; }
 .warna-thumb {
-  flex: 0 0 auto; width: clamp(50px, 8vh, 68px); height: clamp(50px, 8vh, 68px);
+  flex: 0 0 auto; width: clamp(48px, 8vh, 68px); height: clamp(48px, 8vh, 68px);
   border-radius: 14px; background: #fff; border: 3px solid #dee2e6; padding: 3px; cursor: pointer;
 }
 .warna-thumb.active { border-color: #f76707; box-shadow: 0 0 0 3px #ffe066; }
-.warna-thumb svg { width: 100%; height: 100%; display: block; }
-.warna-wrap { display: flex; gap: clamp(10px, 2vw, 24px); align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; }
+
 .warna-stage {
-  background: #fff; border-radius: 24px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1), 0 0 0 3px #f1f3f5;
-  padding: 8px; height: min(100%, 62vh); aspect-ratio: 1 / 1; max-width: 92vw;
+  grid-area: stage; position: relative; width: 100%; max-height: 100%; aspect-ratio: 1 / 1;
+  background: #fff; border-radius: 24px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.1), 0 0 0 3px #f1f3f5; padding: 8px;
 }
-.warna-stage svg { width: 100%; height: 100%; display: block; touch-action: none; }
-.warna-stage svg .r, .warna-thumb svg .r { fill: #fff; stroke: #222; stroke-width: 3; stroke-linejoin: round; transition: fill 0.15s; }
-.warna-stage svg .r { cursor: pointer; }
-.warna-stage svg .d, .warna-thumb svg .d { fill: none; stroke: #222; stroke-width: 3; stroke-linecap: round; pointer-events: none; }
-.warna-stage svg .dot, .warna-thumb svg .dot { fill: #222; pointer-events: none; }
-.warna-stage svg .r.hint { animation: warnaHint 0.45s 4 alternate; }
+.warna-canvas { width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+.warna[data-alat="kuas"] .warna-canvas { cursor: crosshair; }
+.warna-canvas svg .r { transition: fill 0.15s; }
+.warna-canvas svg .r.hint { animation: warnaHint 0.45s 4 alternate; }
 @keyframes warnaHint { to { fill: #ffe066; } }
-.warna-side { display: flex; flex-direction: column; gap: 14px; align-items: center; }
-.warna-palette { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(8px, 1.4vh, 12px); }
-.warna-color {
-  width: clamp(44px, 8vh, 60px); height: clamp(44px, 8vh, 60px); border-radius: 50%;
-  background: var(--c); border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22), 0 0 0 1px #ced4da;
-  font-size: 1.4rem; cursor: pointer; transition: transform 0.12s;
+
+/* Kuas: ujungnya tepat di titik sentuh */
+.warna-kuas { position: absolute; left: 0; top: 0; width: 76px; height: 76px; margin: -74px 0 0 -2px; pointer-events: none; opacity: 0; z-index: 2; }
+.warna-kuas.show { opacity: 1; }
+.warna-kuas .ujung { fill: var(--cat); }
+
+/* Contoh berwarna */
+.warna-contoh {
+  grid-area: contoh; align-self: end; position: relative; width: 100%; max-width: 190px; padding: 6px 6px 2px; border-radius: 18px;
+  background: #fff9db; border: 3px solid #ffd43b; font: inherit; color: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center;
 }
-.warna-color.active { transform: scale(1.18); box-shadow: 0 0 0 4px #343a40, 0 4px 0 rgba(0, 0, 0, 0.22); }
-.warna-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.warna-contoh svg { height: auto; aspect-ratio: 1 / 1; }
+.warna-contoh .txt { font-weight: 800; font-size: 0.95rem; white-space: nowrap; }
+.warna-besar { position: absolute; inset: 0; z-index: 3; padding: 8px; background: #fff9db; border-radius: 24px; box-shadow: 0 0 0 4px #ffd43b; cursor: pointer; }
+.warna-besar[hidden] { display: none; }
+.warna-besar .txt { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: #fff; border-radius: 999px; padding: 4px 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); pointer-events: none; }
+
+/* Alat */
+.warna-tools { grid-area: tools; align-self: start; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+.warna-tool {
+  width: 56px; height: 60px; border-radius: 16px; background: #fff; border: 3px solid #dee2e6; padding: 0;
+  font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.warna-tool .ico { font-size: 1.5rem; line-height: 1.15; }
+.warna-tool .txt { font-size: 0.75rem; font-weight: 800; }
+.warna-tool.active { border-color: #1c7ed6; background: #d0ebff; }
+.warna-sizes { display: flex; gap: 6px; }
+.warna[data-alat="isi"] .warna-sizes, .warna[data-alat="hapus"] .warna-sizes { visibility: hidden; }
+.warna-size { width: 46px; height: 46px; border-radius: 50%; background: #fff; border: 3px solid #dee2e6; padding: 0; display: grid; place-items: center; cursor: pointer; }
+.warna-size::before { content: ""; width: var(--d); height: var(--d); border-radius: 50%; background: var(--cat); box-shadow: 0 0 0 1px #adb5bd; }
+.warna-size.active { border-color: #1c7ed6; background: #d0ebff; }
+
+.warna-palette { grid-area: palette; align-self: end; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px, 1.3vh, 12px); }
+.warna-color {
+  width: clamp(38px, 7.4vh, 56px); height: clamp(38px, 7.4vh, 56px); border-radius: 50%;
+  background: var(--c); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22), 0 0 0 1px #adb5bd;
+  cursor: pointer; transition: transform 0.12s;
+}
+.warna-color.active { transform: scale(1.12); box-shadow: 0 0 0 4px #343a40; }
+.warna-actions { grid-area: actions; align-self: start; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.warna-actions .kid-btn { padding: 10px 14px; gap: 4px; }
+.warna-actions .kid-btn:disabled { opacity: 0.4; }
+
 @media (orientation: portrait) {
-  .warna-wrap { flex-direction: column; }
-  .warna-stage { height: auto; width: min(92vw, 50vh); }
-  .warna-palette { grid-template-columns: repeat(5, 1fr); }
+  .warna {
+    grid-template: "thumbs thumbs" auto "stage contoh" auto "stage actions" minmax(0, 1fr) "tools tools" auto "palette palette" auto / minmax(0, min(100%, 52vh)) clamp(74px, 20vw, 170px);
+    align-content: center;
+  }
+  .warna-contoh { align-self: start; padding: 4px 2px 2px; border-radius: 14px; }
+  .warna-contoh .txt { font-size: clamp(0.72rem, 2.6vw, 1rem); }
+  .warna-actions { align-self: end; flex-direction: column; align-items: stretch; width: 100%; }
+  .warna-tools { flex-wrap: nowrap; }
+  .warna-palette { grid-template-columns: repeat(6, 1fr); gap: 6px clamp(8px, 2.4vw, 18px); }
+  .warna-color { width: clamp(38px, min(6.4vh, 11vw), 60px); height: clamp(38px, min(6.4vh, 11vw), 60px); }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  .warna-actions .next .txt { display: none; }
+  .warna-actions .kid-btn { padding: 8px; font-size: 1.2rem; justify-content: center; }
+  .warna-tool { width: 50px; height: 52px; }
+  .warna-size { width: 42px; height: 42px; }
+}
+/* HP dimiringkan: gambar kecil pindah ke kolom kiri */
+@media (orientation: landscape) and (max-height: 520px) {
+  .warna {
+    grid-template: "thumbs contoh stage palette" minmax(0, 1fr) "thumbs tools stage actions" auto / 58px 172px minmax(0, calc(100vh - 100px)) 172px;
+  }
+  .warna-thumbs { flex-direction: column; align-self: stretch; padding: 4px; min-height: 0; height: 0; min-height: 100%; }
+  .warna-contoh { width: auto; height: 100%; max-height: 130px; min-height: 0; }
+  .warna-contoh svg { height: 0; flex: 1; width: auto; min-height: 0; }
+  .warna-tools, .warna-actions { gap: 5px; }
+  .warna-tool { width: 50px; height: 44px; }
+  .warna-tool .ico { font-size: 1.15rem; }
+  .warna-size { width: 40px; height: 40px; }
+  .warna-palette { grid-template-columns: repeat(5, 1fr); gap: 5px; align-self: center; }
+  .warna-color { width: 31px; height: 31px; }
+  .warna-actions .next .txt { display: none; }
+  .warna-actions .kid-btn { padding: 8px 12px; }
 }
 
 /* ---------- Membaca: cerita ---------- */
